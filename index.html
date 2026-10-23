@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.328.0">
+<meta name="app-version" content="3.330.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -1010,6 +1010,33 @@
   .gps-card-maps-link:hover{text-decoration:underline;}
 
   /* ---------------- Daftar peringatan/alert bertumpuk (Dashboard, BBM, Servis) ---------------- */
+  /* v3.330.0 -- Popup "Perlu Perhatian" (menggantikan panel di Dashboard) */
+  .attn-overlay{position:fixed;inset:0;z-index:200;background:rgba(15,20,28,0.5);display:flex;align-items:center;justify-content:center;padding:18px;animation:attnFade .18s ease;}
+  @keyframes attnFade{from{opacity:0;}to{opacity:1;}}
+  @keyframes attnPop{from{opacity:0;transform:translateY(14px) scale(.97);}to{opacity:1;transform:none;}}
+  .attn-card{background:var(--card);color:var(--text);width:100%;max-width:400px;max-height:84vh;display:flex;flex-direction:column;border-radius:20px;box-shadow:0 18px 50px rgba(16,24,40,0.3);overflow:hidden;animation:attnPop .22s cubic-bezier(.22,.61,.36,1);}
+  .attn-head{display:flex;align-items:center;gap:12px;padding:16px 16px 12px;}
+  .attn-head-ic{width:42px;height:42px;border-radius:14px;background:var(--red-bg);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+  .attn-head-txt{flex:1;min-width:0;}
+  .attn-head-txt h3{margin:0;font-size:16px;font-weight:800;}
+  .attn-head-txt p{margin:2px 0 0;font-size:12px;color:var(--muted);}
+  .attn-x{cursor:pointer;border:none;color:var(--muted);background:var(--neutral-bg,#EEF0F3);font-size:15px;line-height:1;width:34px;height:34px;border-radius:50%;flex-shrink:0;}
+  .attn-x:hover{color:var(--text);}
+  .attn-list{overflow-y:auto;padding:0 12px;-webkit-overflow-scrolling:touch;}
+  .attn-item{display:flex;align-items:center;gap:11px;padding:11px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent;}
+  .attn-item:first-child{border-top:none;}
+  .attn-item:active{background:var(--neutral-bg,#EEF0F3);}
+  .attn-item .ic{font-size:20px;flex-shrink:0;width:28px;text-align:center;}
+  .attn-item .body{flex:1;min-width:0;}
+  .attn-item .body b{display:block;font-size:13.5px;margin-bottom:5px;}
+  .attn-item .body .badge{white-space:normal;line-height:1.4;}
+  .attn-item .go{color:var(--muted);font-size:20px;flex-shrink:0;}
+  .attn-more{font-size:12px;color:var(--muted);text-align:center;padding:8px 0 2px;}
+  .attn-foot{padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-top:1px solid var(--line);}
+  .attn-foot .btn{width:100%;justify-content:center;padding:12px;font-size:14px;}
+  .attn-hint{font-size:11px;color:var(--muted);text-align:center;margin-top:8px;}
+  .kpi.kpi-tappable{cursor:pointer;}
+  .kpi.kpi-tappable:active{transform:scale(0.98);}
   .alert-list-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);}
   .alert-list-item:last-child{border-bottom:none;}
   .alert-list-item .ic{font-size:16px;flex-shrink:0;margin-top:1px;}
@@ -2558,7 +2585,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.329.0';
+const APP_VERSION = '3.330.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -10696,31 +10723,15 @@ function renderDashboard(){
       <div class="icon-badge green">✅</div>
       <div class="txt"><div class="label">Tersedia</div><div class="value">${available}</div></div>
     </div></div>
-    <div class="kpi"><div class="kpi-v2">
+    <div class="kpi${alerts.length>0?' kpi-tappable':''}"${alerts.length>0?' id="kpi-attn-card" title="Ketuk untuk melihat detail"':''}><div class="kpi-v2">
       <div class="icon-badge red">⚠️</div>
       <div class="txt"><div class="label">Perlu Perhatian</div><div class="value">${alerts.length}</div></div>
     </div></div>
   </div>
 
-  <div class="panel">
-    <div class="panel-head">
-      <h2>Perlu Perhatian</h2>
-      ${alertDangerCount>0 ? `<span class="badge danger">${alertDangerCount} mendesak</span>` : ''}
-    </div>
-    <div class="panel-body">
-      ${alerts.length === 0 ? emptyState('✅','Semua aman — tidak ada dokumen, servis, atau saldo E-Toll yang perlu segera ditangani.') : `
-      <div class="alert-list">
-        ${alerts.slice(0,8).map(a=>`
-          <div class="alert-list-item">
-            <div class="ic">${a.ic}</div>
-            <div class="body">
-              <b>${escapeHtml(a.judul)}</b>
-              <div class="desc"><span class="badge ${a.level}">${escapeHtml(a.keterangan)}</span></div>
-            </div>
-          </div>`).join('')}
-      </div>`}
-    </div>
-  </div>
+  <!-- v3.330.0 -- Panel "Perlu Perhatian" DIGANTI popup (showAttentionPopup)
+       yang muncul sekali tiap aplikasi dibuka & bisa ditutup. Kartu KPI
+       "Perlu Perhatian" di atas bisa diketuk untuk membuka popup lagi. -->
 
   <div class="panel mdh-hide-on-mobile-lock">
     <div class="panel-head"><h2>Statistik Bulan Ini</h2></div>
@@ -11003,6 +11014,82 @@ function renderDashboard(){
   });
   const mdhTripAktif = document.querySelector('.mdh-trip-aktif[data-lacak-trip-car]');
   if(mdhTripAktif) mdhTripAktif.addEventListener('click', ()=> openCarTrackingModal(mdhTripAktif.dataset.lacakTripCar, {simple:true}));
+
+  // v3.330.0 -- popup "Perlu Perhatian": ketuk kartu KPI = buka lagi manual.
+  const kpiAttn = document.getElementById('kpi-attn-card');
+  if(kpiAttn) kpiAttn.addEventListener('click', ()=> showAttentionPopup(computeAlerts()));
+  // Muncul otomatis SEKALI tiap aplikasi dibuka (flag di memori -> reset
+  // sendiri saat app dibuka ulang/refresh, tidak muncul lagi tiap pindah
+  // menu). Kalau tidak ada yang perlu diperhatikan, popup tidak muncul.
+  if(!attentionPopupShownThisLoad && alerts.length > 0){
+    setTimeout(()=>{
+      if(attentionPopupShownThisLoad) return;
+      if(currentRoute !== 'dashboard') return;
+      if(document.body.classList.contains('modal-open')) return;
+      const fresh = computeAlerts();
+      if(fresh.length === 0) return;
+      attentionPopupShownThisLoad = true;
+      showAttentionPopup(fresh);
+    }, 700);
+  }
+}
+
+// v3.330.0 -- BARU: popup "Perlu Perhatian" (menggantikan panel di Dashboard).
+let attentionPopupShownThisLoad = false;
+function closeAttentionPopup(){
+  const el = document.getElementById('attn-popup-overlay');
+  if(el) el.remove();
+  document.removeEventListener('keydown', attentionPopupEscHandler);
+}
+function attentionPopupEscHandler(e){ if(e.key === 'Escape') closeAttentionPopup(); }
+function showAttentionPopup(alerts){
+  if(!alerts || alerts.length === 0) return;
+  closeAttentionPopup();
+  const MAX = 8;
+  const shown = alerts.slice(0, MAX);
+  const dangerCount = alerts.filter(a=>a.level==='danger').length;
+  const sub = dangerCount > 0
+    ? `${alerts.length} hal perlu dicek · ${dangerCount} mendesak`
+    : `${alerts.length} hal perlu dicek`;
+  const ov = document.createElement('div');
+  ov.id = 'attn-popup-overlay';
+  ov.className = 'attn-overlay';
+  ov.innerHTML = `
+    <div class="attn-card" role="dialog" aria-modal="true" aria-label="Perlu Perhatian">
+      <div class="attn-head">
+        <div class="attn-head-ic">⚠️</div>
+        <div class="attn-head-txt"><h3>Perlu Perhatian</h3><p>${sub}</p></div>
+        <button class="attn-x" id="attn-x" aria-label="Tutup">✕</button>
+      </div>
+      <div class="attn-list">
+        ${shown.map((a,i)=>`
+          <div class="attn-item" data-attn-i="${i}">
+            <div class="ic">${a.ic}</div>
+            <div class="body">
+              <b>${escapeHtml(a.judul)}</b>
+              <span class="badge ${a.level}">${escapeHtml(a.keterangan)}</span>
+            </div>
+            <div class="go">›</div>
+          </div>`).join('')}
+        ${alerts.length > MAX ? `<div class="attn-more">+${alerts.length-MAX} lainnya</div>` : ''}
+      </div>
+      <div class="attn-foot">
+        <button class="btn btn-primary" id="attn-ok">Mengerti, Tutup</button>
+        <div class="attn-hint">Ketuk salah satu item untuk langsung menuju halamannya</div>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click', (e)=>{ if(e.target === ov) closeAttentionPopup(); });
+  ov.querySelector('#attn-x').addEventListener('click', closeAttentionPopup);
+  ov.querySelector('#attn-ok').addEventListener('click', closeAttentionPopup);
+  ov.querySelectorAll('.attn-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const a = shown[parseInt(el.dataset.attnI,10)];
+      closeAttentionPopup();
+      if(a && a.route && typeof navigate === 'function') navigate(a.route);
+    });
+  });
+  document.addEventListener('keydown', attentionPopupEscHandler);
 }
 
 // v3.155.0 -- Cek status GPS.id (proxy /gpsid/vehicles, sumber & cara ambil
@@ -22658,6 +22745,16 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.330.0',
+    date: '23 Okt 2026',
+    notes: [
+      '🔔 BARU: panel "Perlu Perhatian" di Dashboard sekarang jadi POPUP yang muncul otomatis SEKALI setiap aplikasi dibuka, dan bisa ditutup lewat tombol ✕, tombol "Mengerti, Tutup", ketuk area gelap di luar popup, atau tombol Esc. Kalau tidak ada yang perlu diperhatikan, popup tidak muncul sama sekali.',
+      'Setiap item di popup bisa diketuk untuk langsung menuju halaman terkait (Dokumen, Servis, Data Mobil, dst). Kartu angka "Perlu Perhatian" di Dashboard juga bisa diketuk kapan saja untuk membuka popup lagi. Data & daftar peringatannya sama persis seperti sebelumnya (computeAlerts tidak diubah).',
+      '🔧 Sekalian disamakan: tag <meta name="app-version"> sempat tertinggal dari APP_VERSION (3.328.0 vs 3.329.0) -- sekarang keduanya 3.330.0.',
+      'worker.js TIDAK perlu diupload ulang kali ini. sw.js WAJIB diupload ulang (CACHE_VERSION dinaikkan) supaya popup "Versi Baru Tersedia" muncul ke pengguna lama.',
+    ]
+  },
   {
     v: '3.329.0',
     date: '2 Sep 2026',
