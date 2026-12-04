@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.333.0">
+<meta name="app-version" content="3.334.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2585,7 +2585,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.333.0';
+const APP_VERSION = '3.334.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -16777,24 +16777,108 @@ function getDefaultDriverIdForTripForm(editing){
 
 /* v3.331.0 -- Pengiriman ke customer (integrasi Logistik) */
 function fleetopsWorkerFetch(path, opts){
-  if(!isGhConnected() || !ghConfig.notifySecret) return Promise.reject(new Error('Koneksi Worker/Notify Secret belum diatur (Pengaturan → Koneksi).'));
+  if(!isGhConnected() || !ghConfig.notifySecret){
+    const e0 = new Error('Koneksi Worker/Notify Secret belum diatur (Pengaturan → Koneksi).');
+    e0.path = path; e0.diag = { tahap:'app:koneksi-belum-diatur' };
+    return Promise.reject(e0);
+  }
   const o = Object.assign({}, opts || {});
   o.headers = Object.assign({'X-Notify-Secret': ghConfig.notifySecret}, o.body ? {'Content-Type':'application/json'} : {}, o.headers || {});
-  return fetch(ghConfig.workerUrl.replace(/\/$/,'') + path, o).then(async res=>{
-    const j = await res.json().catch(()=>({}));
-    if(!res.ok || !j.ok){ const err = new Error(j.error || ('HTTP '+res.status)); err.status = res.status; throw err; }
+  const base = ghConfig.workerUrl.replace(/\/$/,''), t0 = Date.now();
+  /* v3.334.0 -- setiap kegagalan membawa e.status, e.path, e.ms, e.diag (tahap + rincian dari Worker) supaya titik gagalnya pasti */
+  return fetch(base + path, o).then(async res=>{
+    const teks = await res.text().catch(()=> '');
+    let j = null; try{ j = JSON.parse(teks); }catch(_){}
+    if(!res.ok || !j || !j.ok){
+      const err = new Error((j && j.error) || ('HTTP '+res.status));
+      err.status = res.status; err.path = path; err.ms = Date.now()-t0;
+      err.diag = (j && j.diag) ? j.diag : null;
+      if(!j) err.diag = { tahap:'fleetops:bukan-json', cuplikan: teks.replace(/\s+/g,' ').slice(0,160) };
+      else if(!err.diag && res.status===401) err.diag = { tahap:'fleetops:ditolak-notify-secret' };
+      throw err;
+    }
     return j;
+  }, e=>{ // fetch sendiri gagal: jaringan HP / DNS / alamat Worker salah
+    const err = new Error(String((e && e.message) || e));
+    err.status = 0; err.path = path; err.ms = Date.now()-t0;
+    let host = base; try{ host = new URL(base).host; }catch(_){}
+    err.diag = { tahap:'browser->fleetops:gagal-fetch', host, online: navigator.onLine };
+    throw err;
   });
 }
-/* v3.332.0 -- ubah error teknis Worker/Logistik jadi kalimat yang dimengerti pengguna */
+const FO_TAHAP = {
+  'app:koneksi-belum-diatur': 'App: Worker URL / Notify Secret belum diisi (Pengaturan → Koneksi)',
+  'browser->fleetops:gagal-fetch': 'HP/browser → Worker FleetOps (permintaan tidak sampai)',
+  'fleetops:bukan-json': 'Worker FleetOps menjawab bukan JSON (Worker URL salah?)',
+  'fleetops:ditolak-notify-secret': 'Worker FleetOps menolak Notify Secret dari app',
+  'config-fleetops': 'Worker FleetOps: LOGISTIK_URL / FLEETOPS_SECRET belum diisi',
+  'fleetops->logistik:jaringan': 'Worker FleetOps → Worker Logistik (tidak tersambung)',
+  'fleetops->logistik:timeout': 'Worker FleetOps → Worker Logistik (timeout)',
+  'logistik:bukan-json': 'Worker Logistik menjawab bukan JSON (LOGISTIK_URL salah?)',
+  'logistik:ditolak-secret': 'Worker Logistik menolak FLEETOPS_SECRET',
+  'logistik:error-internal': 'Di dalam Worker Logistik (error kode/D1)',
+  'logistik:ditolak': 'Worker Logistik menolak permintaan'
+};
+function fleetopsTahapLabel(e){
+  const d = (e && e.diag) || {};
+  if(d.tahap && FO_TAHAP[d.tahap]) return FO_TAHAP[d.tahap];
+  if(e && e.status===401) return FO_TAHAP['fleetops:ditolak-notify-secret'];
+  return 'belum bisa dipastikan (Worker FleetOps belum versi 3.324 — deploy dulu, lalu coba lagi)';
+}
+/* v3.332.0 -- ubah error teknis Worker/Logistik jadi kalimat yang dimengerti pengguna.
+   v3.334.0 -- JANGAN buang pesan asli: tampilkan apa yang benar-benar dikatakan Worker. */
 function fleetopsFriendlyErr(e){
   const st = e && e.status, raw = (e && e.message) || String(e||'');
   if(st===403 && /tidak diizinkan lewat proxy/i.test(raw)) return 'Fitur pengiriman customer belum aktif di server (Worker FleetOps belum versi 3.323 atau lebih baru). Hubungi administrator untuk deploy ulang Worker.';
   if(st===401) return 'Notify Secret di Pengaturan → Koneksi tidak cocok dengan Worker.';
-  if(st===503) return 'Worker belum diisi LOGISTIK_URL / FLEETOPS_SECRET.';
-  if(st===502) return 'Server Logistik tidak merespons. Coba lagi sebentar lagi.';
-  if(!st && /failed to fetch|networkerror|load failed/i.test(raw)) return 'Tidak ada koneksi ke server. Periksa internet Anda.';
+  if(st===0 && /failed to fetch|networkerror|load failed/i.test(raw)) return 'Tidak ada koneksi ke server. Periksa internet Anda.';
+  if(st===502 || st===503) return 'Pesan dari server: “'+raw+'”.';
   return raw;
+}
+function fleetopsDiagText(e){
+  const d = (e && e.diag) || {};
+  const baris = [
+    'FleetOps diagnosa · ' + new Date().toLocaleString('id-ID'),
+    'Versi app: ' + APP_VERSION,
+    'Permintaan: ' + ((e && e.path) || '-') + ' · HTTP ' + (e && e.status!=null ? e.status : '-') + (e && e.ms!=null ? ' · ' + e.ms + ' ms' : ''),
+    'Gagal di: ' + fleetopsTahapLabel(e),
+    'Pesan: ' + ((e && e.message) || '-')
+  ];
+  ['tahap','kode','httpLogistik','host','online','rid','errorLogistik','cuplikan'].forEach(k=>{ if(d[k]!=null && d[k]!=='') baris.push(k + ': ' + d[k]); });
+  return baris.join('\n');
+}
+function fleetopsDiagHasilText(j){
+  const L = ['FleetOps diagnosa jalur · ' + (j.waktu||''), 'App ' + APP_VERSION + ' · Worker FleetOps ' + (j.versiFleetOps||'?') + ' · Logistik ' + (j.versiLogistik||'?') + ' · kode ' + (j.rid||'-'), ''];
+  (j.langkah||[]).forEach(s=>{ L.push((s.ok?'[OK]    ':'[GAGAL] ') + s.nama); if(s.info) L.push('        ' + s.info); if(s.petunjuk) L.push('        -> ' + s.petunjuk); });
+  L.push('', 'KESIMPULAN: ' + (j.kesimpulan||'-'));
+  return L.join('\n');
+}
+function fleetopsSalin(teks){
+  const ok = ()=> showToast('Detail disalin. Tempel ke chat untuk dianalisa.', false, '📋');
+  const cadangan = ()=>{ try{ const ta = document.createElement('textarea'); ta.value = teks; ta.style.cssText = 'position:fixed;opacity:0;'; document.body.appendChild(ta); ta.select(); const b = document.execCommand('copy'); ta.remove(); if(b) ok(); else showToast('Gagal menyalin.', true); }catch(_){ showToast('Gagal menyalin.', true); } };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(teks).then(ok, cadangan); else cadangan();
+}
+async function fleetopsJalankanDiagnosa(btn, out){
+  if(!btn || !out) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Memeriksa…'; out.innerHTML = '';
+  const kotak = 'border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--text);';
+  const tombolSalin = '<button type="button" class="btn btn-ghost btn-sm" id="kcs-diag-copy" style="margin-top:6px;min-height:36px;">📋 Salin hasil</button>';
+  let teks = '';
+  try{
+    const j = await fleetopsWorkerFetch('/logistik/diagnosa');
+    teks = fleetopsDiagHasilText(j);
+    out.innerHTML = '<div style="'+kotak+'">' + (j.langkah||[]).map(s=>
+      '<div style="font-size:12px;line-height:1.5;margin-bottom:6px;"><div style="font-weight:600;">'+(s.ok?'✅':'❌')+' '+escapeHtml(s.nama)+'</div>'
+      + (s.info?'<div style="color:var(--muted);word-break:break-word;">'+escapeHtml(s.info)+'</div>':'')
+      + (s.petunjuk?'<div style="color:var(--red);">➜ '+escapeHtml(s.petunjuk)+'</div>':'') + '</div>').join('')
+      + '<div style="font-size:12px;font-weight:700;margin-top:4px;">'+escapeHtml(j.kesimpulan||'')+'</div>' + tombolSalin + '</div>';
+  }catch(e){
+    teks = fleetopsDiagText(e);
+    out.innerHTML = '<div style="'+kotak+'font-size:12px;line-height:1.5;"><div style="font-weight:600;">❌ Diagnosa tidak bisa dijalankan</div><div style="color:var(--muted);">'+escapeHtml(fleetopsFriendlyErr(e))+'</div><div><b>Gagal di:</b> '+escapeHtml(fleetopsTahapLabel(e))+'</div>' + tombolSalin + '</div>';
+  }finally{
+    btn.disabled = false; btn.textContent = label;
+  }
+  const c = document.getElementById('kcs-diag-copy'); if(c) c.onclick = ()=> fleetopsSalin(teks);
 }
 async function fleetopsKirimMulai(u, items){
   if(!items || !items.length) return;
@@ -16817,7 +16901,7 @@ async function fleetopsKirimMulai(u, items){
     u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ids.has(c.fuId));
     if(!u.pengirimanCustomers.length) u.pengirimanCustomers = null;
     touch(u); saveData();
-    showToast('Gagal menghubungi Logistik: '+e.message+' — buka Edit Perjalanan untuk memilih ulang.', true);
+    showToast('Gagal menghubungi Logistik ['+fleetopsTahapLabel(e)+']: '+e.message+' — buka Edit Perjalanan untuk memilih ulang.', true);
   }
 }
 function fleetopsTripSelesai(tripId){ // cron Worker tetap jaring pengaman; ini hanya mempercepat
@@ -16876,8 +16960,16 @@ function wireKirimCustomer(editing){
     fleetopsWorkerFetch('/logistik/pengiriman-internal').then(j=>{ data = j.data||[]; memuat = false; renderList(); })
       .catch(e=>{
         memuat = false; const r = document.getElementById('kcs-rows'); if(!r) return;
-        r.innerHTML = '<div style="background:var(--red-bg,#fef2f2);border:1px solid #fecaca;border-radius:10px;padding:10px 12px;"><div style="font-size:13px;font-weight:600;color:var(--red);">Daftar customer belum bisa dimuat</div><div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px;">'+escapeHtml(fleetopsFriendlyErr(e))+' Perjalanan tetap bisa disimpan tanpa memilih customer.</div><button type="button" class="btn btn-ghost btn-sm" id="kcs-retry" style="margin-top:8px;min-height:36px;">🔄 Coba lagi</button></div>';
+        const btn = 'class="btn btn-ghost btn-sm" style="min-height:36px;"';
+        r.innerHTML = `<div style="background:var(--red-bg,#fef2f2);border:1px solid #fecaca;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:13px;font-weight:600;color:var(--red);">Daftar customer belum bisa dimuat</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px;word-break:break-word;">${escapeHtml(fleetopsFriendlyErr(e))} Perjalanan tetap bisa disimpan tanpa memilih customer.</div>
+          <div style="font-size:12px;line-height:1.45;margin-top:6px;color:var(--text);"><b>Gagal di:</b> ${escapeHtml(fleetopsTahapLabel(e))}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button type="button" ${btn} id="kcs-retry">🔄 Coba lagi</button><button type="button" ${btn} id="kcs-diag">🔍 Diagnosa</button><button type="button" ${btn} id="kcs-copy">📋 Salin detail</button></div>
+          <div id="kcs-diag-out" style="margin-top:8px;"></div></div>`;
         document.getElementById('kcs-retry').onclick = muat;
+        document.getElementById('kcs-copy').onclick = ()=> fleetopsSalin(fleetopsDiagText(e));
+        document.getElementById('kcs-diag').onclick = ()=> fleetopsJalankanDiagnosa(document.getElementById('kcs-diag'), document.getElementById('kcs-diag-out'));
       });
   };
   const tutup = ()=>{ if(sheet){ sheet.remove(); sheet = null; } };
@@ -22890,6 +22982,14 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.334.0',
+    date: '4 Des 2026',
+    notes: [
+      '🔍 DIAGNOSA ERROR pengiriman customer: saat daftar customer gagal dimuat, kartu error kini menyebut TAHAP yang gagal (HP → FleetOps, FleetOps → Logistik, secret ditolak, error di dalam Logistik, dll) dan menampilkan pesan asli dari server — tidak lagi satu kalimat umum.',
+      'Tombol baru: Diagnosa (memeriksa jalur langkah demi langkah dan memberi petunjuk perbaikan) dan Salin detail (untuk ditempel ke chat). Butuh Worker FleetOps 3.324 dan Worker Logistik 1.22.50.',
+    ]
+  },
   {
     v: '3.333.0',
     date: '4 Des 2026',
