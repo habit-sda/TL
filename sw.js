@@ -6,9 +6,26 @@
    Tersedia" di index.html. Sejak strategi HTML jadi network-first, isi situs
    sendiri sudah otomatis fresh tanpa ini, TAPI popup notifikasi fitur baru
    tetap butuh sw.js berubah supaya terdeteksi sebagai "ada update".
+
+   v376 -- PERBAIKAN BUG saat minta pembaruan (lihat catatan "FIX" di bawah):
+     FIX 1  Tidak ada lagi clients.claim() -> halaman tidak reload dua kali
+            setelah tombol "Cek Update" / pemasangan pertama.
+     FIX 2  Precache install memakai cache:"reload" -> worker baru tidak lagi
+            menyimpan index.html LAMA dari cache HTTP browser/CDN.
+     FIX 3  Response hasil redirect (mis. /index.html -> /) dibersihkan sebelum
+            disimpan, supaya tidak error saat dipakai offline untuk navigasi.
+     FIX 4  Alamat halaman dengan ?_refresh=... / ?_t=... dinormalkan -> cache
+            tidak menumpuk & fallback offline tetap ketemu.
+     FIX 5  Penulisan cache dibungkus event.waitUntil -> tidak terputus saat
+            worker dihentikan browser.
+     FIX 6  Network-first HTML punya batas waktu (jaringan lambat -> pakai
+            cache, bukan layar menggantung), dan tidak pernah mengembalikan
+            "undefined" (selalu ada jawaban valid).
+     FIX 7  sw.js sendiri tidak pernah diambil dari cache.
    ============================================================ */
-const CACHE_VERSION = "v374";
+const CACHE_VERSION = "v376";
 const CACHE_NAME = "fleetops-cache-" + CACHE_VERSION;
+const NETWORK_TIMEOUT_MS = 6000; // batas tunggu jaringan untuk HTML sebelum pakai cache
 // File same-origin yang wajib ada supaya app bisa dibuka offline.
 const CORE_ASSETS = [
   "./",
@@ -21,18 +38,59 @@ const CORE_ASSETS = [
   "./icons/splash-boot.png"
 ];
 
+/* ---------- Helper ---------- */
+
+// Response hasil redirect TIDAK boleh dipakai untuk menjawab navigasi
+// (browser menolaknya). Salin menjadi Response biasa sebelum disimpan.
+async function cleanResponse(res) {
+  if (!res.redirected) return res;
+  const body = await res.blob();
+  return new Response(body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers
+  });
+}
+
+// Kunci cache HTML tanpa query/hash, supaya "/?_refresh=123" dan
+// "/index.html?_t=9" tidak membuat entri baru tiap kali.
+function htmlCacheKey(url) {
+  return new Request(url.origin + url.pathname);
+}
+
+// Simpan ke cache (hanya respons sukses 200). Aman dipanggil tanpa await
+// asalkan dibungkus event.waitUntil oleh pemanggil.
+async function putSafe(key, res) {
+  try {
+    if (!res || res.status !== 200) return;
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(key, await cleanResponse(res));
+  } catch (err) {
+    console.log("SW: gagal menyimpan cache", err);
+  }
+}
+
 /* ---------- INSTALL: simpan app-shell ke cache ---------- */
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      // Tambahkan satu per satu (bukan addAll) dan abaikan yang gagal,
-      // supaya instalasi tidak batal total hanya karena 1 file hilang.
+      // Satu per satu dan abaikan yang gagal, supaya instalasi tidak batal
+      // total hanya karena 1 file hilang.
+      // cache:"reload" = SELALU ambil dari server, lewati cache HTTP
+      // browser/CDN (cache.add biasa bisa menyimpan salinan basi).
       return Promise.all(
-        CORE_ASSETS.map((url) =>
-          cache.add(url).catch((err) => {
+        CORE_ASSETS.map(async (url) => {
+          try {
+            const res = await fetch(new Request(url, { cache: "reload" }));
+            if (res && res.status === 200) {
+              await cache.put(url, await cleanResponse(res));
+            } else {
+              console.log("SW: lewati cache (status " + (res && res.status) + ")", url);
+            }
+          } catch (err) {
             console.log("SW: gagal cache", url, err);
-          })
-        )
+          }
+        })
       );
     })
   );
@@ -61,7 +119,15 @@ self.addEventListener("activate", (event) => {
       )
     )
   );
-  self.clients.claim();
+  // FIX 1: SENGAJA TIDAK memanggil self.clients.claim().
+  // - Saat UPDATE: halaman yang sudah dikontrol worker lama otomatis pindah
+  //   ke worker baru begitu worker baru aktif (tanpa claim) -> index.html
+  //   tetap menerima "controllerchange" satu kali, sesuai desainnya.
+  // - Saat PEMASANGAN PERTAMA (termasuk setelah tombol "Cek Update" yang
+  //   menghapus semua registrasi lalu memuat ulang): claim() membuat halaman
+  //   tiba-tiba "berganti pengontrol" -> index.html menjalankan reload KEDUA
+  //   yang tidak perlu. Tanpa claim, halaman aman; worker mengontrol di
+  //   navigasi berikutnya, dan cache sudah terisi sejak install.
 });
 
 /* ---------- FETCH ----------
@@ -70,10 +136,9 @@ self.addEventListener("activate", (event) => {
 
    1) HTML (index.html / navigasi halaman): NETWORK-FIRST. Selalu coba ambil
       versi TERBARU dulu selama online; cache cuma jadi cadangan kalau
-      benar-benar offline. Sebelumnya HTML ikut strategi cache-dulu di bawah,
-      akibatnya pengguna selalu melihat versi "1 kunjungan ketinggalan" —
-      update baru kelihatan di kunjungan BERIKUTNYA, bukan saat itu juga.
-      Ini akar masalah kenapa popup update terasa telat/tidak muncul.
+      benar-benar offline (atau jaringan terlalu lambat). Sebelumnya HTML
+      ikut strategi cache-dulu di bawah, akibatnya pengguna selalu melihat
+      versi "1 kunjungan ketinggalan".
 
    2) File lain (ikon, manifest, dll): tetap stale-while-revalidate (cache
       dulu biar cepat, sambil diam-diam ambil versi baru buat nanti) —
@@ -90,6 +155,12 @@ self.addEventListener("fetch", (event) => {
   // di index.html) sengaja DILEWATKAN dari cache sama sekali.
   if (url.searchParams.has("_swbypass") || url.searchParams.has("_forcecheck")) return;
 
+  // FIX 7: sw.js tidak pernah disajikan dari cache (selalu langsung ke jaringan).
+  if (url.pathname.endsWith("/sw.js")) return;
+
+  // Range request (video/audio) tidak cocok dengan cache -> langsung jaringan.
+  if (req.headers.has("range")) return;
+
   const isHTML =
     req.mode === "navigate" ||
     url.pathname === "/" ||
@@ -98,32 +169,72 @@ self.addEventListener("fetch", (event) => {
     (req.headers.get("accept") || "").includes("text/html");
 
   if (isHTML) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req)) // offline -> baru pakai cache sebagai cadangan
-    );
+    event.respondWith(handleHTML(event, req, url));
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const resClone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-          }
-          return res;
-        })
-        .catch(() => cached); // offline & tidak ada di cache -> gagal senyap
-      return cached || networkFetch;
-    })
-  );
+  event.respondWith(handleAsset(event, req));
 });
+
+async function handleHTML(event, req, url) {
+  const key = htmlCacheKey(url);
+
+  const networkFetch = fetch(req).then((res) => {
+    // FIX 5: simpan ke cache di belakang layar tapi tetap dijaga waitUntil.
+    if (res && res.status === 200) event.waitUntil(putSafe(key, res.clone()));
+    return res;
+  });
+
+  const findCached = async () =>
+    (await caches.match(key)) ||
+    (await caches.match(req, { ignoreSearch: true })) ||
+    (await caches.match("./index.html")) ||
+    (await caches.match("./"));
+
+  try {
+    // FIX 6: kalau jaringan terlalu lambat DAN ada cache -> pakai cache dulu.
+    // Fetch tetap berjalan & memperbarui cache untuk kunjungan berikutnya.
+    const timeout = new Promise((resolve) =>
+      setTimeout(() => resolve("timeout"), NETWORK_TIMEOUT_MS)
+    );
+    const first = await Promise.race([networkFetch, timeout]);
+    if (first !== "timeout") return first;
+
+    const cached = await findCached();
+    if (cached) {
+      networkFetch.catch(() => {}); // cegah unhandled rejection
+      return cached;
+    }
+    return await networkFetch; // tidak ada cache -> tunggu jaringan apa adanya
+  } catch (err) {
+    // offline -> baru pakai cache sebagai cadangan
+    const cached = await findCached();
+    if (cached) return cached;
+    return new Response(
+      "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+        "<title>Offline</title><body style=\"font-family:sans-serif;padding:24px\">" +
+        "<h3>Sedang offline</h3><p>Aplikasi belum tersimpan untuk dipakai offline. " +
+        "Sambungkan internet lalu muat ulang halaman.</p></body>",
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+    );
+  }
+}
+
+async function handleAsset(event, req) {
+  const cached = await caches.match(req);
+
+  const networkFetch = fetch(req)
+    .then((res) => {
+      if (res && res.status === 200) event.waitUntil(putSafe(req, res.clone()));
+      return res;
+    })
+    .catch(() => null);
+
+  if (cached) {
+    event.waitUntil(networkFetch); // perbarui cache di belakang layar
+    return cached;
+  }
+  const res = await networkFetch;
+  // FIX 6: tidak pernah mengembalikan undefined -> error jaringan yang jelas.
+  return res || Response.error();
+}

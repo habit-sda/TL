@@ -2585,7 +2585,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.334.0';
+const APP_VERSION = '3.335.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -5142,7 +5142,7 @@ async function fetchFromGithub(){
 }
 
 async function pushToGithub(){
-  if(!isGhConnected()) return;
+  if(!isGhConnected()) return false;
   try{
     const body = {
       message: `Update data FleetOps oleh ${currentAdmin} — ${new Date().toISOString()}`,
@@ -5198,8 +5198,10 @@ async function pushToGithub(){
     delete ghConfig.etag;
     saveGhConfig(ghConfig);
     markSyncedNow();
+    return true;
   }catch(e){
     console.error('Gagal menyimpan data ke GitHub via Cloudflare Worker:', e);
+    return false;
   }
 }
 
@@ -5218,7 +5220,19 @@ let dashLacakJalanTimer = null;
 function scheduleCloudPush(){
   if(!isGhConnected()) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(pushToGithub, 600);
+  cloudPushTimer = setTimeout(jalankanPush, 600);
+}
+// v3.335.0 -- hasil push terakhir bisa ditunggu (dipakai tombol Kirim ke Finance)
+let cloudPushPromise = Promise.resolve(true);
+function jalankanPush(){
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = null;
+  cloudPushPromise = pushToGithub();
+  return cloudPushPromise;
+}
+async function tungguDataTersimpan(){
+  if(cloudPushTimer) return jalankanPush();
+  return (await cloudPushPromise) || jalankanPush(); // push terakhir gagal -> coba sekali lagi
 }
 // v3.134.0 -- Jaring pengaman TAMBAHAN: begitu tab/app mulai disembunyikan
 // (dikunci/pindah app lain/ditutup), LANGSUNG flush push yang masih
@@ -5226,11 +5240,7 @@ function scheduleCloudPush(){
 // terpicu SEBELUM tab benar-benar dibekukan, jadi ini kesempatan terakhir
 // yang bisa diandalkan.
 document.addEventListener('visibilitychange', ()=>{
-  if(document.hidden && cloudPushTimer){
-    clearTimeout(cloudPushTimer);
-    cloudPushTimer = null;
-    pushToGithub();
-  }
+  if(document.hidden && cloudPushTimer) jalankanPush();
 });
 
 /* ---------------- Modal "Hubungkan Sinkronisasi GitHub" ---------------- */
@@ -14677,7 +14687,7 @@ function markReturned(id){
       // v3.136.0 -- kirim Resi Telegram INSTAN (paralel, tidak menunggu sinkron
       // GitHub) begitu trip ditandai selesai. Diam-diam gagal kalau belum
       // diatur/offline -- resi tetap terjamin lewat cron GitHub Actions.
-      sendInstantTripReceipt(u);
+      resiSedangDikirim.set(u.id, sendInstantTripReceipt(u));
       sendInstantAdminTripNotif(u);
       sendInstantNotaConfirmAsk(u);
       logActivity('penggunaan', 'Mobil kembali', `${carLabel(u.carId)} — ${u.tujuan||''}`);
@@ -15384,6 +15394,7 @@ function buildTripReceiptTextTg(u){
 // pun dibanding sebelumnya. Kalau html2canvas gagal dimuat/render (mis.
 // sopir benar2 offline pas trip ditutup), otomatis FALLBACK ke resi teks
 // biasa lewat endpoint lama (/notify-trip-selesai) -- resi tetap terjamin.
+const resiSedangDikirim = new Map(); // v3.335.0 -- id trip -> proses unggah resi
 async function sendInstantTripReceipt(u){
   try{
     if(!isGhConnected() || !ghConfig.notifySecret) return; // belum diatur -> serahkan ke cron seperti biasa
@@ -16164,8 +16175,12 @@ async function kirimTripReceiptKeFinance(usageId, btnId='btn-kirim-trip-finance'
   const btn = btnId ? document.getElementById(btnId) : null;
   const statusText = statusId ? document.getElementById(statusId) : null;
   const btnOriginalHtml = btn ? btn.innerHTML : '';
-  if(btn){ btn.disabled = true; btn.textContent = 'Mengirim...'; }
+  if(btn){ btn.disabled = true; btn.textContent = 'Menyiapkan...'; }
   try{
+    // v3.335.0 -- Worker membaca data dari GitHub, jadi tunggu resi terunggah & data tersimpan dulu
+    await Promise.race([resiSedangDikirim.get(usageId), new Promise(r=>setTimeout(r, 30000))]);
+    if(!(await tungguDataTersimpan())) throw new Error('data trip belum tersimpan ke server, periksa internet lalu coba lagi');
+    if(btn) btn.textContent = 'Mengirim...';
     const res = await fetch(`${ghConfig.workerUrl.replace(/\/$/,'')}/kirim-nota-finance`, {
       method: 'POST',
       headers: { 'Content-Type':'application/json', 'X-Notify-Secret': ghConfig.notifySecret },
@@ -16930,7 +16945,7 @@ function wireKirimCustomer(editing){
         <button type="button" id="kirim-cust-open" class="btn btn-ghost" style="min-height:44px;padding:0 14px;font-weight:700;color:var(--blue);">${n?'Ubah':'Pilih'}</button>
       </div>
       ${n?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">${[...dipilih.values()].map(c=>`<span style="display:inline-flex;align-items:center;gap:4px;background:var(--blue-bg);color:var(--blue-dark);font-size:13px;font-weight:600;padding:4px 4px 4px 10px;border-radius:20px;">${escapeHtml(c.nama)}<button type="button" data-rm="${escapeHtml(c.fuId)}" aria-label="Hapus ${escapeHtml(c.nama)}" style="border:0;background:none;color:inherit;font-size:16px;line-height:1;width:28px;height:28px;cursor:pointer;">×</button></span>`).join('')}</div>`:''}
-      <div style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--blue-bg);font-size:12px;line-height:1.45;color:var(--blue-dark);">${TRUCK}<span>Saat <b>Berangkat</b>, status di Logistik menjadi “Dalam perjalanan” dan tombol Diterima dikirim ke bot sopir.</span></div>`;
+      `;
     document.getElementById('kirim-cust-open').onclick = bukaSheet;
     box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ dipilih.delete(b.dataset.rm); renderRow(); });
   };
