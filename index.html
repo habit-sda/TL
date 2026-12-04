@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.330.0">
+<meta name="app-version" content="3.331.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2585,7 +2585,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.330.0';
+const APP_VERSION = '3.331.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -14603,6 +14603,7 @@ function markReturned(id){
       }
 
       u.status = 'selesai';
+      if(Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.some(c=>!c.diterimaAt)) fleetopsTripSelesai(u.id); // v3.331.0 -- customer yang belum ditekan Diterima -> otomatis diterima
       u.tglKembali = today();
       u.jamKembali = jamKembali || null;
       u.bensinKembali = bensin === '' ? (u.bensinKembali ?? null) : Number(bensin);
@@ -16774,6 +16775,74 @@ function getDefaultDriverIdForTripForm(editing){
   return telegramMatchedDriverId || getLocalBoundDriverId() || null;
 }
 
+/* v3.331.0 -- Pengiriman ke customer (integrasi Logistik) */
+function fleetopsWorkerFetch(path, opts){
+  if(!isGhConnected() || !ghConfig.notifySecret) return Promise.reject(new Error('Koneksi Worker/Notify Secret belum diatur (Pengaturan → Koneksi).'));
+  const o = Object.assign({}, opts || {});
+  o.headers = Object.assign({'X-Notify-Secret': ghConfig.notifySecret}, o.body ? {'Content-Type':'application/json'} : {}, o.headers || {});
+  return fetch(ghConfig.workerUrl.replace(/\/$/,'') + path, o).then(async res=>{
+    const j = await res.json().catch(()=>({}));
+    if(!res.ok || !j.ok) throw new Error(j.error || ('HTTP '+res.status));
+    return j;
+  });
+}
+async function fleetopsKirimMulai(u, items){
+  if(!items || !items.length) return;
+  const drv = state.drivers.find(d=>d.id===u.driverId);
+  try{
+    const j = await fleetopsWorkerFetch('/logistik/kirim-mulai', { method:'POST', body: JSON.stringify({
+      tripId: u.id, sopir: drv ? drv.nama : (u.driver||''), mobil: carLabel(u.carId), chatId: (drv && drv.telegramChatId) || '', ids: items.map(i=>i.fuId)
+    })});
+    const ditolak = (j.hasil||[]).filter(h=>!h.ok);
+    if(ditolak.length){ // mis. sudah diterima / sudah dibawa trip lain -> lepas dari trip ini
+      u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ditolak.some(h=>h.id===c.fuId));
+      if(!u.pengirimanCustomers.length) u.pengirimanCustomers = null;
+      touch(u); saveData();
+      showToast(ditolak.length+' customer ditolak Logistik ('+ditolak.map(h=>h.alasan).join(', ')+').', true);
+    } else {
+      showToast('Pengiriman customer dikirim ke Logistik.', false, '🚚');
+    }
+  }catch(e){ // gagal total: jangan simpan tautan setengah jadi
+    const ids = new Set(items.map(i=>i.fuId));
+    u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ids.has(c.fuId));
+    if(!u.pengirimanCustomers.length) u.pengirimanCustomers = null;
+    touch(u); saveData();
+    showToast('Gagal menghubungi Logistik: '+e.message+' — buka Edit Perjalanan untuk memilih ulang.', true);
+  }
+}
+function fleetopsTripSelesai(tripId){ // cron Worker tetap jaring pengaman; ini hanya mempercepat
+  if(!isGhConnected() || !ghConfig.notifySecret) return;
+  setTimeout(()=>{ fleetopsWorkerFetch('/logistik/trip-selesai', {method:'POST', body: JSON.stringify({tripId})}).catch(()=>{}); }, 8000); // beri waktu saveData() ke GitHub
+}
+function wireKirimCustomer(editing){
+  const card = document.getElementById('card-kirim-cust'), box = document.getElementById('kirim-cust-list');
+  if(!card || !box) return { get: ()=>[] };
+  let data = null, dipilih = new Map();
+  const sudah = (editing && editing.pengirimanCustomers) || [];
+  const render = ()=>{
+    const q = (document.getElementById('kirim-cust-q').value||'').toLowerCase().trim();
+    const baris = (data||[]).filter(x=>!q || (x.nama+' '+x.dropship+' '+x.tujuan).toLowerCase().includes(q));
+    document.getElementById('kirim-cust-rows').innerHTML = baris.length ? baris.map(x=>`
+      <label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);cursor:pointer;">
+        <input type="checkbox" data-id="${escapeHtml(x.id)}" ${dipilih.has(x.id)?'checked':''} style="margin-top:3px;">
+        <span style="min-width:0;"><b>${escapeHtml(x.nama)}</b>${x.dropship?` <span class="hint" style="display:inline;">(dropship a.n. ${escapeHtml(x.dropship)})</span>`:''}
+        <span class="hint" style="display:block;margin:0;">${escapeHtml(x.ekspedisi||'')}${x.qtyTeks?' · '+escapeHtml(x.qtyTeks):''}${x.tujuan?' · '+escapeHtml(x.tujuan):''}</span></span>
+      </label>`).join('') : '<div class="hint">Tidak ada customer yang menunggu dikirim.</div>';
+    document.querySelectorAll('#kirim-cust-rows input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
+      const x = data.find(d=>d.id===cb.dataset.id);
+      if(cb.checked && x) dipilih.set(x.id, {fuId:x.id, nama:x.nama, dropship:x.dropship||'', qtyTeks:x.qtyTeks||'', tujuan:x.tujuan||''}); else dipilih.delete(cb.dataset.id);
+    });
+  };
+  box.innerHTML = `
+    ${sudah.length?`<div class="hint" style="margin-bottom:6px;">Sudah dalam perjalanan ini: ${sudah.map(c=>escapeHtml(c.nama)+(c.diterimaAt?' ✅':'')).join(', ')}</div>`:''}
+    <input type="text" id="kirim-cust-q" placeholder="Cari customer…" autocomplete="off" style="margin-bottom:6px;">
+    <div id="kirim-cust-rows" style="max-height:220px;overflow-y:auto;"><div class="hint">Memuat dari Logistik…</div></div>`;
+  document.getElementById('kirim-cust-q').oninput = ()=>{ if(data) render(); };
+  fleetopsWorkerFetch('/logistik/pengiriman-internal').then(j=>{ data = j.data||[]; render(); })
+    .catch(e=>{ document.getElementById('kirim-cust-rows').innerHTML = '<div class="hint" style="color:var(--red);">Gagal memuat: '+escapeHtml(e.message)+'</div>'; });
+  return { get: ()=>[...dipilih.values()] };
+}
+
 function openUsageModal(editId, presetCarId){
   const editing = editId ? state.usage.find(u=>u.id===editId) : null;
   const carOptions = state.cars.map(c=>{
@@ -16816,6 +16885,11 @@ function openUsageModal(editId, presetCarId){
         </div>
         <input type="hidden" id="in-jenis-pakai" value="${editing ? editing.jenisPenggunaan : 'pengiriman'}">
       </div>
+    </div>
+    <div class="tf-card" id="card-kirim-cust" style="display:${((!editing || editing.jenisPenggunaan!=='pribadi') && (!editing || editing.status!=='selesai')) ? '' : 'none'};">
+      <label>Pengiriman ke customer (opsional)</label>
+      <div id="kirim-cust-list"></div>
+      <div class="hint">Customer berekspedisi Internal (selain Diambil Sendiri) yang belum dikirim. Begitu Berangkat, status di Logistik berubah menjadi Dalam perjalanan dan tombol Diterima dikirim ke bot FleetOps sopir.</div>
     </div>
     <div class="tf-card">
       <div style="display:flex;gap:10px;align-items:flex-start;">
@@ -16962,6 +17036,7 @@ function openUsageModal(editId, presetCarId){
     <div id="fuel-range-insight"></div>
   `;
   let tujuanTambahanHandle;
+  let kirimCustHandle; // v3.331.0
   openModal({
     title: editing ? 'Edit Perjalanan' : 'Catat Perjalanan',
     body,
@@ -16990,6 +17065,7 @@ function openUsageModal(editId, presetCarId){
       const bensinVal = getPercentValue('in-bensin');
       const etollCardId = document.getElementById('in-etoll-card').value || null;
       const etollVal = getRibuanValue('in-etoll');
+      const kirimPilih = (jenisPenggunaan !== 'pribadi' && kirimCustHandle) ? kirimCustHandle.get() : []; // v3.331.0
 
       let valid = true;
       toggleFieldError('f-car', !carId); if(!carId) valid=false;
@@ -17010,6 +17086,9 @@ function openUsageModal(editId, presetCarId){
           // di sini akan merusak data Saldo Akhir yang sudah benar.
           saldoEtollAwal: etollVal === '' ? null : Number(etollVal),
         });
+        if(kirimPilih.length){ // v3.331.0
+          editing.pengirimanCustomers = [...(editing.pengirimanCustomers||[]), ...kirimPilih];
+        }
         touch(editing);
         logFieldChanges('penggunaan', `Edit Perjalanan — ${carLabel(editing.carId)}`, before, editing, [
           ['tujuan', 'Tujuan'],
@@ -17023,11 +17102,13 @@ function openUsageModal(editId, presetCarId){
           ensureDestinationFromTujuan(tujuan, mapsLink);
         }
         saveData();
+        if(kirimPilih.length) fleetopsKirimMulai(editing, kirimPilih); // v3.331.0 -- fire-and-forget
         logActivity('penggunaan', 'Edit catatan penggunaan', `${carLabel(carId)} — ${tujuan}`);
         showToast('Perubahan disimpan.');
       } else {
-        state.usage.push(touch({
+        const usageBaru = touch({ // v3.331.0 -- ditampung dulu supaya bisa dipakai fleetopsKirimMulai
           id: uid(), kode: nextUsageCode(), carId, driverId, jenisPenggunaan, tujuan, tujuanTambahan: tujuanTambahan.length ? tujuanTambahan : null, mapsLink: mapsLink || null, tglKeluar, tglKembali:null,
+          pengirimanCustomers: kirimPilih.length ? kirimPilih : null,
           jamKeluar, jamKembali: null,
           status:'digunakan',
           odoKeluar: odoKeluarVal === '' ? null : Number(odoKeluarVal),
@@ -17044,11 +17125,13 @@ function openUsageModal(editId, presetCarId){
           saldoEtollAwal: etollVal === '' ? null : Number(etollVal),
           saldoEtoll: etollVal === '' ? null : Number(etollVal),
           petugas: currentAdmin
-        }));
+        });
+        state.usage.push(usageBaru);
         if(jenisPenggunaan !== 'pribadi'){
           ensureDestinationFromTujuan(tujuan, mapsLink);
         }
         saveData();
+        if(kirimPilih.length) fleetopsKirimMulai(usageBaru, kirimPilih); // v3.331.0 -- fire-and-forget, tidak menahan modal
         logActivity('penggunaan', 'Catat penggunaan mobil', `${carLabel(carId)} — ${tujuan}`);
         showToast('Penggunaan mobil dicatat.', false, '✅');
       }
@@ -17074,8 +17157,11 @@ function openUsageModal(editId, presetCarId){
       document.querySelectorAll('#jenis-pakai-chips .tf-chip').forEach(c=>c.classList.remove('active'));
       chip.classList.add('active');
       document.getElementById('in-jenis-pakai').value = chip.dataset.val;
+      const kc = document.getElementById('card-kirim-cust'); // v3.331.0
+      if(kc) kc.style.display = (chip.dataset.val==='pengiriman' && !(editing && editing.status==='selesai')) ? '' : 'none';
     });
   });
+  kirimCustHandle = wireKirimCustomer(editing); // v3.331.0
   attachAutocomplete('in-tujuan', () => state.destinations.map(d=>d.nama));
   wireMapsAutofill('in-tujuan', 'in-maps-link', editing ? editing.id : null, 'maps-link-preview');
   wireMapsLinkAutoResolve('in-maps-link'); // v3.254.0 -- auto-resolve link Maps pendek (maps.app.goo.gl)
@@ -22745,6 +22831,16 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.331.0',
+    date: '4 Des 2026',
+    notes: [
+      '🚚 BARU: di Catat Perjalanan, jenis Pengiriman (operasional) kini ada kartu "Pengiriman ke customer" -- daftar customer berekspedisi Internal (selain Diambil Sendiri) yang belum dikirim. Pilih satu atau lebih lalu tekan Berangkat.',
+      'Begitu Berangkat, status Tracking di Logistik berubah menjadi Dalam perjalanan, bot PH mengabari "Pengiriman customer ... qty", dan bot FleetOps mengirim tombol ✅ Diterima ke sopir.',
+      'Tombol Diterima ditekan = Tracking jadi Diterima dan Rekap Pesanan (Rincian Pemesanan) ikut berganti "Sudah diterima customer". Bila perjalanan selesai tanpa tombol ditekan, otomatis dianggap diterima (maks. ±5 menit).',
+      'WAJIB deploy berurutan: Worker Rincian v558 -> Worker Logistik v1.22.49 -> Worker FleetOps v3.323 (isi variabel LOGISTIK_URL & LOGISTIK_SECRET) -> index.html + sw.js (CACHE_VERSION dinaikkan).',
+    ]
+  },
   {
     v: '3.330.0',
     date: '23 Okt 2026',
