@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.331.0">
+<meta name="app-version" content="3.333.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2585,7 +2585,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.331.0';
+const APP_VERSION = '3.333.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -16782,9 +16782,19 @@ function fleetopsWorkerFetch(path, opts){
   o.headers = Object.assign({'X-Notify-Secret': ghConfig.notifySecret}, o.body ? {'Content-Type':'application/json'} : {}, o.headers || {});
   return fetch(ghConfig.workerUrl.replace(/\/$/,'') + path, o).then(async res=>{
     const j = await res.json().catch(()=>({}));
-    if(!res.ok || !j.ok) throw new Error(j.error || ('HTTP '+res.status));
+    if(!res.ok || !j.ok){ const err = new Error(j.error || ('HTTP '+res.status)); err.status = res.status; throw err; }
     return j;
   });
+}
+/* v3.332.0 -- ubah error teknis Worker/Logistik jadi kalimat yang dimengerti pengguna */
+function fleetopsFriendlyErr(e){
+  const st = e && e.status, raw = (e && e.message) || String(e||'');
+  if(st===403 && /tidak diizinkan lewat proxy/i.test(raw)) return 'Fitur pengiriman customer belum aktif di server (Worker FleetOps belum versi 3.323 atau lebih baru). Hubungi administrator untuk deploy ulang Worker.';
+  if(st===401) return 'Notify Secret di Pengaturan → Koneksi tidak cocok dengan Worker.';
+  if(st===503) return 'Worker belum diisi LOGISTIK_URL / FLEETOPS_SECRET.';
+  if(st===502) return 'Server Logistik tidak merespons. Coba lagi sebentar lagi.';
+  if(!st && /failed to fetch|networkerror|load failed/i.test(raw)) return 'Tidak ada koneksi ke server. Periksa internet Anda.';
+  return raw;
 }
 async function fleetopsKirimMulai(u, items){
   if(!items || !items.length) return;
@@ -16817,29 +16827,79 @@ function fleetopsTripSelesai(tripId){ // cron Worker tetap jaring pengaman; ini 
 function wireKirimCustomer(editing){
   const card = document.getElementById('card-kirim-cust'), box = document.getElementById('kirim-cust-list');
   if(!card || !box) return { get: ()=>[] };
-  let data = null, dipilih = new Map();
+  /* v3.333.0 -- Desain B: baris ringkas di form + bottom sheet untuk memilih customer */
+  let data = null, memuat = false, dipilih = new Map(), temp = new Map(), sheet = null;
   const sudah = (editing && editing.pengirimanCustomers) || [];
-  const render = ()=>{
-    const q = (document.getElementById('kirim-cust-q').value||'').toLowerCase().trim();
-    const baris = (data||[]).filter(x=>!q || (x.nama+' '+x.dropship+' '+x.tujuan).toLowerCase().includes(q));
-    document.getElementById('kirim-cust-rows').innerHTML = baris.length ? baris.map(x=>`
-      <label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);cursor:pointer;">
-        <input type="checkbox" data-id="${escapeHtml(x.id)}" ${dipilih.has(x.id)?'checked':''} style="margin-top:3px;">
-        <span style="min-width:0;"><b>${escapeHtml(x.nama)}</b>${x.dropship?` <span class="hint" style="display:inline;">(dropship a.n. ${escapeHtml(x.dropship)})</span>`:''}
-        <span class="hint" style="display:block;margin:0;">${escapeHtml(x.ekspedisi||'')}${x.qtyTeks?' · '+escapeHtml(x.qtyTeks):''}${x.tujuan?' · '+escapeHtml(x.tujuan):''}</span></span>
-      </label>`).join('') : '<div class="hint">Tidak ada customer yang menunggu dikirim.</div>';
-    document.querySelectorAll('#kirim-cust-rows input[type=checkbox]').forEach(cb=>cb.onchange=()=>{
-      const x = data.find(d=>d.id===cb.dataset.id);
-      if(cb.checked && x) dipilih.set(x.id, {fuId:x.id, nama:x.nama, dropship:x.dropship||'', qtyTeks:x.qtyTeks||'', tujuan:x.tujuan||''}); else dipilih.delete(cb.dataset.id);
-    });
+  const sub = x => [x.ekspedisi, x.dropship ? 'Dropship a.n. '+x.dropship : '', x.qtyTeks, x.tujuan].filter(Boolean).join(' · ');
+  const TRUCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+  const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg>';
+  const renderRow = ()=>{
+    const n = dipilih.size;
+    box.innerHTML = `
+      ${sudah.length?`<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Sudah dalam perjalanan ini: ${sudah.map(c=>escapeHtml(c.nama)+(c.diterimaAt?' ✅':'')).join(', ')}</div>`:''}
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:36px;height:36px;border-radius:10px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${TRUCK}</span>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;color:var(--muted);">Pengiriman ke customer · opsional</div>
+          <div style="font-size:14px;font-weight:700;">${n?n+' customer dipilih':'Belum ada customer dipilih'}</div>
+        </div>
+        <button type="button" id="kirim-cust-open" class="btn btn-ghost" style="min-height:44px;padding:0 14px;font-weight:700;color:var(--blue);">${n?'Ubah':'Pilih'}</button>
+      </div>
+      ${n?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">${[...dipilih.values()].map(c=>`<span style="display:inline-flex;align-items:center;gap:4px;background:var(--blue-bg);color:var(--blue-dark);font-size:13px;font-weight:600;padding:4px 4px 4px 10px;border-radius:20px;">${escapeHtml(c.nama)}<button type="button" data-rm="${escapeHtml(c.fuId)}" aria-label="Hapus ${escapeHtml(c.nama)}" style="border:0;background:none;color:inherit;font-size:16px;line-height:1;width:28px;height:28px;cursor:pointer;">×</button></span>`).join('')}</div>`:''}
+      <div style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--blue-bg);font-size:12px;line-height:1.45;color:var(--blue-dark);">${TRUCK}<span>Saat <b>Berangkat</b>, status di Logistik menjadi “Dalam perjalanan” dan tombol Diterima dikirim ke bot sopir.</span></div>`;
+    document.getElementById('kirim-cust-open').onclick = bukaSheet;
+    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ dipilih.delete(b.dataset.rm); renderRow(); });
   };
-  box.innerHTML = `
-    ${sudah.length?`<div class="hint" style="margin-bottom:6px;">Sudah dalam perjalanan ini: ${sudah.map(c=>escapeHtml(c.nama)+(c.diterimaAt?' ✅':'')).join(', ')}</div>`:''}
-    <input type="text" id="kirim-cust-q" placeholder="Cari customer…" autocomplete="off" style="margin-bottom:6px;">
-    <div id="kirim-cust-rows" style="max-height:220px;overflow-y:auto;"><div class="hint">Memuat dari Logistik…</div></div>`;
-  document.getElementById('kirim-cust-q').oninput = ()=>{ if(data) render(); };
-  fleetopsWorkerFetch('/logistik/pengiriman-internal').then(j=>{ data = j.data||[]; render(); })
-    .catch(e=>{ document.getElementById('kirim-cust-rows').innerHTML = '<div class="hint" style="color:var(--red);">Gagal memuat: '+escapeHtml(e.message)+'</div>'; });
+  const renderList = ()=>{
+    const rows = document.getElementById('kcs-rows'); if(!rows) return;
+    const q = (document.getElementById('kcs-q').value||'').toLowerCase().trim();
+    const baris = (data||[]).filter(x=>!q || (x.nama+' '+x.dropship+' '+x.tujuan).toLowerCase().includes(q));
+    rows.innerHTML = baris.length ? baris.map(x=>{
+      const on = temp.has(x.id);
+      return `<div role="checkbox" aria-checked="${on}" tabindex="0" data-id="${escapeHtml(x.id)}" style="display:flex;gap:12px;align-items:center;min-height:56px;box-sizing:border-box;padding:10px 14px;border-radius:12px;margin-bottom:6px;cursor:pointer;border:1px solid ${on?'var(--blue)':'var(--line)'};background:${on?'var(--blue-bg)':'var(--card)'};">
+        <span style="width:22px;height:22px;border-radius:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid ${on?'var(--blue)':'var(--muted)'};background:${on?'var(--blue)':'transparent'};">${on?CHECK:''}</span>
+        <span style="min-width:0;"><div style="font-size:14px;font-weight:600;">${escapeHtml(x.nama)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sub(x))}</div></span></div>`;
+    }).join('') : '<div style="font-size:13px;color:var(--muted);padding:12px 2px;">Tidak ada customer yang menunggu dikirim.</div>';
+    rows.querySelectorAll('[data-id]').forEach(el=>{
+      const toggle = ()=>{ const x = data.find(d=>d.id===el.dataset.id); if(!x) return;
+        if(temp.has(x.id)) temp.delete(x.id); else temp.set(x.id, {fuId:x.id, nama:x.nama, dropship:x.dropship||'', qtyTeks:x.qtyTeks||'', tujuan:x.tujuan||''});
+        renderList(); };
+      el.onclick = toggle; el.onkeydown = e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); } };
+    });
+    const btn = document.getElementById('kcs-ok');
+    if(btn) btn.textContent = temp.size ? 'Pilih '+temp.size+' customer' : 'Selesai tanpa customer';
+  };
+  const muat = ()=>{
+    const rows = document.getElementById('kcs-rows'); if(!rows || memuat) return;
+    memuat = true;
+    rows.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 2px;">Memuat dari Logistik…</div>';
+    fleetopsWorkerFetch('/logistik/pengiriman-internal').then(j=>{ data = j.data||[]; memuat = false; renderList(); })
+      .catch(e=>{
+        memuat = false; const r = document.getElementById('kcs-rows'); if(!r) return;
+        r.innerHTML = '<div style="background:var(--red-bg,#fef2f2);border:1px solid #fecaca;border-radius:10px;padding:10px 12px;"><div style="font-size:13px;font-weight:600;color:var(--red);">Daftar customer belum bisa dimuat</div><div style="font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px;">'+escapeHtml(fleetopsFriendlyErr(e))+' Perjalanan tetap bisa disimpan tanpa memilih customer.</div><button type="button" class="btn btn-ghost btn-sm" id="kcs-retry" style="margin-top:8px;min-height:36px;">🔄 Coba lagi</button></div>';
+        document.getElementById('kcs-retry').onclick = muat;
+      });
+  };
+  const tutup = ()=>{ if(sheet){ sheet.remove(); sheet = null; } };
+  function bukaSheet(){
+    tutup(); temp = new Map(dipilih);
+    sheet = document.createElement('div');
+    sheet.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.5);display:flex;align-items:flex-end;justify-content:center;';
+    sheet.innerHTML = `<div role="dialog" aria-label="Pilih customer" style="width:100%;max-width:520px;max-height:85vh;box-sizing:border-box;background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:10px 16px 16px;display:flex;flex-direction:column;">
+      <div style="width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:17px;font-weight:700;">Pilih customer</div><button type="button" id="kcs-close" class="btn btn-ghost" style="min-height:44px;">Tutup</button></div>
+      <div style="font-size:12px;color:var(--muted);">Customer ekspedisi Internal yang belum dikirim</div>
+      <input type="text" id="kcs-q" data-no-uppercase="1" placeholder="Cari customer…" autocomplete="off" style="width:100%;box-sizing:border-box;height:44px;padding:0 12px;margin:12px 0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:var(--card);color:var(--text);">
+      <div id="kcs-rows" style="flex:1;overflow-y:auto;min-height:120px;"></div>
+      <button type="button" id="kcs-ok" style="margin-top:10px;height:48px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 15px inherit;cursor:pointer;">Selesai tanpa customer</button></div>`;
+    document.body.appendChild(sheet);
+    sheet.onclick = e=>{ if(e.target===sheet) tutup(); };
+    document.getElementById('kcs-close').onclick = tutup;
+    document.getElementById('kcs-q').oninput = ()=>{ if(data) renderList(); };
+    document.getElementById('kcs-ok').onclick = ()=>{ dipilih = new Map(temp); tutup(); renderRow(); };
+    if(data) renderList(); else muat();
+  }
+  renderRow();
   return { get: ()=>[...dipilih.values()] };
 }
 
@@ -16887,9 +16947,8 @@ function openUsageModal(editId, presetCarId){
       </div>
     </div>
     <div class="tf-card" id="card-kirim-cust" style="display:${((!editing || editing.jenisPenggunaan!=='pribadi') && (!editing || editing.status!=='selesai')) ? '' : 'none'};">
-      <label>Pengiriman ke customer (opsional)</label>
       <div id="kirim-cust-list"></div>
-      <div class="hint">Customer berekspedisi Internal (selain Diambil Sendiri) yang belum dikirim. Begitu Berangkat, status di Logistik berubah menjadi Dalam perjalanan dan tombol Diterima dikirim ke bot FleetOps sopir.</div>
+    
     </div>
     <div class="tf-card">
       <div style="display:flex;gap:10px;align-items:flex-start;">
@@ -22831,6 +22890,23 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.333.0',
+    date: '4 Des 2026',
+    notes: [
+      '🎨 DESAIN ULANG kartu \"Pengiriman ke customer\" di Catat Perjalanan: di form kini hanya satu baris ringkas (\"2 customer dipilih\" + tombol Pilih/Ubah) dengan chip nama yang bisa dihapus satu per satu.',
+      'Daftar lengkap customer dibuka lewat bottom sheet: kolom cari, baris besar mudah disentuh, dan tombol \"Pilih N customer\". Data & alur kirim ke Logistik tidak berubah. Daftar baru dimuat saat sheet dibuka, error tampil jelas + tombol Coba lagi.',
+    ]
+  },
+  {
+    v: '3.332.0',
+    date: '4 Des 2026',
+    notes: [
+      '🐛 PERBAIKAN: kartu \"Pengiriman ke customer\" di Catat Perjalanan sebelumnya menampilkan error mentah \"Repo/endpoint ini tidak diizinkan lewat proxy ini\". Pesan itu muncul bila Worker FleetOps di server belum versi 3.323 atau lebih baru (rute Logistik belum terpasang). Sekarang error ditampilkan sebagai kalimat yang jelas + tombol \"Coba lagi\", dan perjalanan tetap bisa disimpan tanpa memilih customer.',
+      '🎨 Kartu tersebut kini punya judul, kolom cari, dan teks keterangan yang tertata (sebelumnya tampil tanpa gaya).',
+      '🔧 Koreksi catatan 3.331.0: variabel Worker FleetOps yang benar adalah LOGISTIK_URL dan FLEETOPS_SECRET (bukan LOGISTIK_SECRET); nilai FLEETOPS_SECRET harus sama dengan yang diisi di Worker Logistik.',
+    ]
+  },
   {
     v: '3.331.0',
     date: '4 Des 2026',
