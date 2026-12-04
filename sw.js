@@ -7,6 +7,14 @@
    sendiri sudah otomatis fresh tanpa ini, TAPI popup notifikasi fitur baru
    tetap butuh sw.js berubah supaya terdeteksi sebagai "ada update".
 
+   v380 -- rilis app v3.339.0 (saran antrian Logistik di kolom Tujuan + id customer = id Logistik).
+
+   v379 -- rilis app v3.338.0 (Data Customer anti-ganda + pencocokan nama seragam).
+
+   v378 -- rilis app v3.337.0 (Data Customer disamakan dengan Data Tujuan).
+
+   v377 -- rilis app v3.336.0 (menu Data Customer). Tidak ada perubahan logika SW.
+
    v376 -- PERBAIKAN BUG saat minta pembaruan (lihat catatan "FIX" di bawah):
      FIX 1  Tidak ada lagi clients.claim() -> halaman tidak reload dua kali
             setelah tombol "Cek Update" / pemasangan pertama.
@@ -23,7 +31,7 @@
             "undefined" (selalu ada jawaban valid).
      FIX 7  sw.js sendiri tidak pernah diambil dari cache.
    ============================================================ */
-const CACHE_VERSION = "v376";
+const CACHE_VERSION = "v380";
 const CACHE_NAME = "fleetops-cache-" + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 6000; // batas tunggu jaringan untuk HTML sebelum pakai cache
 // File same-origin yang wajib ada supaya app bisa dibuka offline.
