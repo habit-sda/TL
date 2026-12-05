@@ -1666,6 +1666,16 @@
   .tf-accordion summary .tf-accordion-chevron{transition:transform .18s;flex-shrink:0;color:var(--muted);}
   .tf-accordion[open] summary .tf-accordion-chevron{transform:rotate(180deg);}
   .tf-accordion-body{padding-bottom:2px;}
+  /* v3.342.0 -- kartu Tujuan / Keperluan bisa dilipat (tertutup default) */
+  .tf-tujuan-acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;}
+  .tf-tujuan-acc>summary::-webkit-details-marker{display:none;}
+  .tf-tujuan-acc[open]>summary{margin-bottom:10px;}
+  .tf-tujuan-acc-main{flex:1;min-width:0;}
+  .tf-tujuan-acc-label{font-size:12px;color:var(--muted);}
+  .tf-tujuan-acc-value{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tf-tujuan-acc-value.is-empty{font-weight:500;color:var(--muted);}
+  .tf-tujuan-acc>summary .tf-tujuan-chev{transition:transform .18s;flex-shrink:0;color:var(--muted);}
+  .tf-tujuan-acc[open]>summary .tf-tujuan-chev{transform:rotate(180deg);}
 
   /* ---------------- Modal "Akhiri Trip" gaya Gojek/Grab (v3.225.0) ----------------
      SENGAJA di-scope KHUSUS ke .trip-end-modal (lewat modalClass baru di
@@ -2586,7 +2596,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.340.0';
+const APP_VERSION = '3.342.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -17238,6 +17248,7 @@ function offerTelegramDriverRegistration(tgUser){
         id: uid(), kode: nextDriverCode(), nama: namaUsulan,
         noSim:'', noHp:'', alamat:'',
         telegramChatId: String(tgUser.id),
+        telegramUsername: String(tgUser.username||''), // v3.341.0 -- 3 huruf awalnya dipakai di no. resi pengiriman internal
         notifKategori: null,
         createdAt: today(),
         petugas: 'Telegram (' + (tgUser.username ? '@'+tgUser.username : 'otomatis') + ')'
@@ -17481,8 +17492,13 @@ async function fleetopsKirimMulai(u, items){
   const drv = state.drivers.find(d=>d.id===u.driverId);
   try{
     const j = await fleetopsWorkerFetch('/logistik/kirim-mulai', { method:'POST', body: JSON.stringify({
-      tripId: u.id, sopir: drv ? drv.nama : (u.driver||''), mobil: carLabel(u.carId), chatId: (drv && drv.telegramChatId) || '', ids: items.map(i=>i.fuId)
+      tripId: u.id, sopir: drv ? drv.nama : (u.driver||''), sopirUser: (drv && drv.telegramUsername) || '', mobil: carLabel(u.carId), chatId: (drv && drv.telegramChatId) || '', ids: items.map(i=>i.fuId)
     })});
+    { // v3.341.0 -- no. resi otomatis dari Logistik disimpan di tiap customer perjalanan (untuk ditampilkan; sumber kebenarannya tetap di Logistik)
+      let adaResi = false;
+      (j.hasil||[]).forEach(h=>{ if(h.ok && h.noResi){ const c = (u.pengirimanCustomers||[]).find(x=>x.fuId===h.id); if(c && c.noResi!==h.noResi){ c.noResi = h.noResi; adaResi = true; } } });
+      if(adaResi){ touch(u); saveData(); }
+    }
     const ditolak = (j.hasil||[]).filter(h=>!h.ok);
     if(ditolak.length){ // mis. sudah diterima / sudah dibawa trip lain -> lepas dari trip ini
       u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ditolak.some(h=>h.id===c.fuId));
@@ -17490,7 +17506,8 @@ async function fleetopsKirimMulai(u, items){
       touch(u); saveData();
       showToast(ditolak.length+' customer ditolak Logistik ('+ditolak.map(h=>h.alasan).join(', ')+').', true);
     } else {
-      showToast('Pengiriman customer dikirim ke Logistik.', false, '🚚');
+      const resiBaru = [...new Set((j.hasil||[]).map(h=>h.noResi).filter(Boolean))];
+      showToast('Pengiriman customer dikirim ke Logistik.' + (resiBaru.length ? ' No. resi: ' + resiBaru.join(', ') : ''), false, '🚚');
     }
   }catch(e){ // gagal total: jangan simpan tautan setengah jadi
     const ids = new Set(items.map(i=>i.fuId));
@@ -17504,7 +17521,7 @@ function fleetopsTripSelesai(tripId){ // cron Worker tetap jaring pengaman; ini 
   if(!isGhConnected() || !ghConfig.notifySecret) return;
   setTimeout(()=>{ fleetopsWorkerFetch('/logistik/trip-selesai', {method:'POST', body: JSON.stringify({tripId})}).catch(()=>{}); }, 8000); // beri waktu saveData() ke GitHub
 }
-function wireKirimCustomer(editing){
+function wireKirimCustomer(editing, onChange){
   const card = document.getElementById('card-kirim-cust'), box = document.getElementById('kirim-cust-list');
   if(!card || !box) return { get: ()=>[] };
   /* v3.333.0 -- Desain B: baris ringkas di form + bottom sheet untuk memilih customer */
@@ -17517,7 +17534,7 @@ function wireKirimCustomer(editing){
   const renderRow = ()=>{
     const n = dipilih.size;
     box.innerHTML = `
-      ${sudah.length?`<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Sudah dalam perjalanan ini: ${sudah.map(c=>escapeHtml(c.nama)+(c.diterimaAt?' ✅':'')).join(', ')}</div>`:''}
+      ${sudah.length?`<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Sudah dalam perjalanan ini: ${sudah.map(c=>escapeHtml(c.nama)+(c.noResi?' ('+escapeHtml(c.noResi)+')':'')+(c.diterimaAt?' ✅':'')).join(', ')}</div>`:''}
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="width:36px;height:36px;border-radius:10px;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${TRUCK}</span>
         <div style="flex:1;min-width:0;">
@@ -17530,6 +17547,7 @@ function wireKirimCustomer(editing){
       `;
     document.getElementById('kirim-cust-open').onclick = bukaSheet;
     box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ dipilih.delete(b.dataset.rm); renderRow(); });
+    if(typeof onChange==='function'){ try{ onChange(); }catch(e){} } // v3.342.0
   };
   const renderList = ()=>{
     const rows = document.getElementById('kcs-rows'); if(!rows) return;
@@ -17656,7 +17674,18 @@ function openUsageModal(editId, presetCarId){
       <div id="kirim-cust-list"></div>
     
     </div>
-    <div class="tf-card">
+    <div class="tf-card" id="card-tujuan">
+     <!-- v3.342.0 -- Tujuan / Keperluan TERTUTUP default, ketuk untuk membuka.
+          Jika ada customer Logistik dipilih -> opsional (diisi otomatis dari nama customer).
+          Tanpa customer -> tetap wajib (jadi otomatis terbuka & diberi tanda saat Berangkat). -->
+     <details class="tf-tujuan-acc" id="tujuan-acc" ${(editing && editing.tujuan) ? 'open' : ''}>
+      <summary>
+        <div class="tf-tujuan-acc-main">
+          <div class="tf-tujuan-acc-label" id="tujuan-acc-label">Tujuan / Keperluan</div>
+          <div class="tf-tujuan-acc-value is-empty" id="tujuan-acc-value">Ketuk untuk mengisi</div>
+        </div>
+        <svg class="tf-tujuan-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
       <div style="display:flex;gap:10px;align-items:flex-start;">
         <div style="display:flex;flex-direction:column;align-items:center;padding-top:34px;flex-shrink:0;">
           <span style="width:9px;height:9px;border-radius:50%;background:var(--green);flex-shrink:0;"></span>
@@ -17665,9 +17694,9 @@ function openUsageModal(editId, presetCarId){
         </div>
         <div style="flex:1;min-width:0;">
           <div class="field" id="f-tujuan" style="margin-bottom:10px;">
-            <label>Tujuan / Keperluan *</label>
+            <label id="tujuan-label">Tujuan / Keperluan</label>
             <input type="text" id="in-tujuan" placeholder="Contoh: Gudang Surabaya - Toko A" autocomplete="off" value="${editing?escapeHtml(editing.tujuan||''):''}">
-            <div class="err-msg">Tujuan wajib diisi.</div>
+            <div class="err-msg">Tujuan wajib diisi (atau pilih customer pengiriman).</div>
             <div class="hint" id="tujuan-ref-hint" style="display:none;"></div>
             <div class="hint" id="tujuan-locked-hint" style="display:none;"></div>
           </div>
@@ -17715,6 +17744,7 @@ function openUsageModal(editId, presetCarId){
           </details>
         </div>
       </div>
+     </details>
     </div>
     <div class="tf-card">
       <div class="grid-2">
@@ -17821,7 +17851,7 @@ function openUsageModal(editId, presetCarId){
       const carId = document.getElementById('in-car').value;
       const driverId = document.getElementById('in-driver').value;
       const jenisPenggunaan = document.getElementById('in-jenis-pakai').value;
-      const tujuan = document.getElementById('in-tujuan').value.trim();
+      const tujuanInput = document.getElementById('in-tujuan').value.trim();
       const tujuanTambahan = tujuanTambahanHandle ? tujuanTambahanHandle.get() : [];
       const mapsLink = document.getElementById('in-maps-link').value.trim();
       const tglKeluar = document.getElementById('in-tglkeluar').value || today();
@@ -17832,10 +17862,15 @@ function openUsageModal(editId, presetCarId){
       const etollVal = getRibuanValue('in-etoll');
       const kirimPilih = (jenisPenggunaan !== 'pribadi' && kirimCustHandle) ? kirimCustHandle.get() : []; // v3.331.0
 
+      // v3.342.0 -- Tujuan opsional bila ada customer Logistik (otomatis = nama customer)
+      const namaCust = [...((editing && editing.pengirimanCustomers) || []), ...kirimPilih].map(c=>c.nama).filter(Boolean);
+      const tujuan = tujuanInput || [...new Set(namaCust)].join(', ');
+      const tujuanOtomatis = !tujuanInput && !!tujuan; // jangan disalin ke Data Tujuan
+
       let valid = true;
       toggleFieldError('f-car', !carId); if(!carId) valid=false;
       toggleFieldError('f-driver', !driverId || driverId==='__new__'); if(!driverId || driverId==='__new__') valid=false;
-      toggleFieldError('f-tujuan', !tujuan); if(!tujuan) valid=false;
+      toggleFieldError('f-tujuan', !tujuan); if(!tujuan){ valid=false; const acc=document.getElementById('tujuan-acc'); if(acc) acc.open=true; }
       if(!valid) return false;
 
       if(editing){
@@ -17866,7 +17901,7 @@ function openUsageModal(editId, presetCarId){
         // Keperluan Pribadi TIDAK disimpan/disinkronkan ke Data Tujuan --
         // ini bukan tujuan operasional yang perlu direkomendasikan lagi ke
         // perjalanan berikutnya (beda konteks/privasi dari pengiriman).
-        if(jenisPenggunaan !== 'pribadi'){
+        if(jenisPenggunaan !== 'pribadi' && !tujuanOtomatis){
           ensureDestinationFromTujuan(tujuan, mapsLink);
         }
         saveData();
@@ -17895,7 +17930,7 @@ function openUsageModal(editId, presetCarId){
           petugas: currentAdmin
         });
         state.usage.push(usageBaru);
-        if(jenisPenggunaan !== 'pribadi'){
+        if(jenisPenggunaan !== 'pribadi' && !tujuanOtomatis){
           ensureDestinationFromTujuan(tujuan, mapsLink);
         }
         saveData();
@@ -17927,9 +17962,28 @@ function openUsageModal(editId, presetCarId){
       document.getElementById('in-jenis-pakai').value = chip.dataset.val;
       const kc = document.getElementById('card-kirim-cust'); // v3.331.0
       if(kc) kc.style.display = (chip.dataset.val==='pengiriman' && !(editing && editing.status==='selesai')) ? '' : 'none';
+      if(chip.dataset.val==='pribadi'){ const acc = document.getElementById('tujuan-acc'); if(acc) acc.open = true; } // v3.342.0 -- Pribadi: keperluan wajib
+      if(typeof refreshTujuanAcc==='function') refreshTujuanAcc();
     });
   });
-  kirimCustHandle = wireKirimCustomer(editing); // v3.331.0
+  // v3.342.0 -- ringkasan kartu Tujuan / Keperluan (tertutup) + status wajib/opsional
+  const refreshTujuanAcc = ()=>{
+    const inp = document.getElementById('in-tujuan'), val = document.getElementById('tujuan-acc-value'),
+          lab = document.getElementById('tujuan-acc-label'), acc = document.getElementById('tujuan-acc');
+    if(!inp || !val || !lab) return;
+    const jenis = (document.getElementById('in-jenis-pakai')||{}).value;
+    const nCust = ((editing && editing.pengirimanCustomers) || []).length + (kirimCustHandle ? kirimCustHandle.get().length : 0);
+    const opsional = jenis !== 'pribadi' && nCust > 0;
+    const teks = inp.value.trim();
+    lab.textContent = opsional ? 'Tujuan / Keperluan · opsional' : 'Tujuan / Keperluan *';
+    const tl = document.getElementById('tujuan-label'); if(tl) tl.textContent = opsional ? 'Tujuan / Keperluan (opsional)' : 'Tujuan / Keperluan *';
+    if(teks){ val.textContent = teks; val.classList.remove('is-empty'); }
+    else { val.textContent = opsional ? 'Otomatis: nama customer' : 'Ketuk untuk mengisi'; val.classList.add('is-empty'); }
+  };
+  kirimCustHandle = wireKirimCustomer(editing, refreshTujuanAcc); // v3.331.0
+  { const inp = document.getElementById('in-tujuan');
+    if(inp){ inp.addEventListener('input', refreshTujuanAcc); inp.addEventListener('change', refreshTujuanAcc); inp.addEventListener('blur', ()=>setTimeout(refreshTujuanAcc,0)); }
+    refreshTujuanAcc(); }
   attachAutocomplete('in-tujuan', () => state.destinations.map(d=>d.nama), {
     // v3.338.0 -- customer yang sedang ANTRI diantar di Logistik muncul paling atas dengan tanda ★.
     // Tidak ada antrian (atau Logistik tidak terhubung) -> tidak ada yang ditampilkan.
@@ -23616,6 +23670,24 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.342.0',
+    date: '5 Des 2026',
+    notes: [
+      '🎨 Catat Perjalanan: kartu \"Tujuan / Keperluan\" kini TERTUTUP secara default -- ketuk untuk membuka. Ringkasan di baris tertutup menampilkan isi tujuan.',
+      '✅ Jika ada customer pengiriman Logistik dipilih, Tujuan menjadi OPSIONAL (otomatis memakai nama customer dan tidak disalin ke Data Tujuan). Di luar jadwal kirim customer (tanpa customer, atau jenis Pribadi) Tujuan tetap wajib: kartu terbuka otomatis dan ditandai bila masih kosong saat Berangkat.',
+    ]
+  },
+  {
+    v: '3.341.0',
+    date: '5 Des 2026',
+    notes: [
+      '🧾 BARU: no. resi OTOMATIS untuk pengiriman internal (Toyyib Logistik, Pangeran Express, dst. -- selain Diambil Sendiri). Begitu sopir menekan mulai di Catat Perjalanan, resi dibuat: 2 huruf ekspedisi + tanggal (DDMMYY) + huruf urutan perjalanan hari itu + 3 huruf username Telegram sopir. Contoh: TL231226AEDW.',
+      '📮 Petugas cukup mengunggah foto kartu ekspedisi (tanpa no. resi) di grup resi: no. resi diambil dari data yang tercatat di sistem, bukan dari gambar, dan keterangan langsung terisi nama customer (kota), ekspedisi, no. resi. Bila hanya satu customer yang sedang diantar, langsung tercatat; bila lebih, pilihan nama dibatasi ke customer yang sedang diantar.',
+      '🧑‍✈️ Sopir menerima no. resi di pesan Telegram pengiriman; no. resi juga tampil di daftar customer perjalanan.',
+      '🔧 Perlu deploy ulang (urutan: Worker Logistik 1.22.63, lalu Worker FleetOps 3.327.0, lalu app). Sopir tanpa username Telegram memakai 3 huruf awal namanya.',
+    ]
+  },
   {
     v: '3.340.0',
     date: '5 Des 2026',

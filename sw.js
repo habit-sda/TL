@@ -7,6 +7,10 @@
    sendiri sudah otomatis fresh tanpa ini, TAPI popup notifikasi fitur baru
    tetap butuh sw.js berubah supaya terdeteksi sebagai "ada update".
 
+   v383 -- rilis app v3.342.0 (kartu Tujuan / Keperluan bisa dilipat, opsional bila ada customer Logistik). Tidak ada perubahan logika SW.
+
+   v382 -- rilis app v3.341.0 (no. resi otomatis pengiriman internal). Tidak ada perubahan logika SW.
+
    v381 -- rilis app v3.340.0 (Gabungkan customer manual).
 
    v380 -- rilis app v3.339.0 (saran antrian Logistik di kolom Tujuan + id customer = id Logistik).
@@ -33,7 +37,7 @@
             "undefined" (selalu ada jawaban valid).
      FIX 7  sw.js sendiri tidak pernah diambil dari cache.
    ============================================================ */
-const CACHE_VERSION = "v381";
+const CACHE_VERSION = "v383";
 const CACHE_NAME = "fleetops-cache-" + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 6000; // batas tunggu jaringan untuk HTML sebelum pakai cache
 // File same-origin yang wajib ada supaya app bisa dibuka offline.
