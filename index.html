@@ -2386,6 +2386,7 @@
     <div class="menu-section-label">Lainnya</div>
     <div class="menu-item" data-route="bbm"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="3" y="2" width="9" height="20" rx="1.5" stroke="currentColor" stroke-width="1.9"/><rect x="5.5" y="4.5" width="4" height="4" rx="0.5" stroke="currentColor" stroke-width="1.7"/><line x1="5" y1="12.5" x2="10" y2="12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="5" y1="15.5" x2="10" y2="15.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12.5 8h4a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 0 3 0v-9L19 6.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 5.3c1 1.1 1.5 1.9 1.5 2.6a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-2.6z" fill="#E0762A"/></svg></span>BBM</div>
     <div class="menu-item" data-route="monthlyreport"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5V7.5H19"/><line x1="8" y1="18" x2="8" y2="15" stroke="#0891B2" stroke-width="1.9"/><line x1="11.3" y1="18" x2="11.3" y2="12.5" stroke="#0891B2" stroke-width="1.9"/><line x1="14.6" y1="18" x2="14.6" y2="14.3" stroke="#0891B2" stroke-width="1.9"/></svg></span>Laporan Bulanan</div>
+    <div class="menu-item" data-route="analisa"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="11" width="3" height="7" rx="0.6" stroke="#0891B2"/><rect x="10.5" y="7" width="3" height="11" rx="0.6"/><rect x="16" y="13" width="3" height="5" rx="0.6" stroke="#0891B2"/><path d="M4 8l5-4 4 3 7-4"/></svg></span>Analisa Logistik</div>
     <div class="menu-item" data-route="hapusdata"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><polyline points="3 6 5 6 21 6" stroke="#C4302B"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="#C4302B"/></svg></span>Hapus Data</div>
     <div class="menu-item" data-route="settings"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="#2F6FED" stroke="#2F6FED"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Pengaturan</div>
     <!-- BARU (v3.206.0) -- "Panduan Pengguna": SELALU tampil (lihat gerbang
@@ -2596,7 +2597,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.342.0';
+const APP_VERSION = '3.344.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -8410,6 +8411,7 @@ const ROUTES = {
   etoll:     {title:'Kartu E-Toll', sub:'Data kartu E-Toll dan saldo per mobil', render: renderEtollCards},
   bbm:       {title:'BBM', sub:'Tracking pembelian & pemakaian BBM per mobil', render: renderBBM},
   monthlyreport: {title:'Laporan Bulanan', sub:'Ringkasan biaya & pemakaian armada per bulan', render: renderMonthlyReport},
+  analisa:   {title:'Analisa Logistik', sub:'Kirim sendiri vs ekspedisi mitra, biaya perawatan, dan kinerja armada', render: renderAnalisaLogistik}, // v3.344.0
   hapusdata: {title:'Hapus Data', sub:'Hapus Data Mobil / Perjalanan pakai kode khusus', render: renderHapusData},
   settings:  {title:'Pengaturan', sub:'Kelola nama petugas/admin', render: renderSettings},
   // BARU (v3.206.0) -- menu "Panduan Pengguna": download PDF panduan pemakaian
@@ -9207,6 +9209,7 @@ const MODE_OPERATOR_MENU_CATALOG = [
   { key:'etoll', label:'Kartu E-Toll' },
   { key:'bbm', label:'BBM' },
   { key:'monthlyreport', label:'Laporan Bulanan' },
+  { key:'analisa', label:'Analisa Logistik' }, // v3.344.0
   { key:'hapusdata', label:'Hapus Data' },
   { key:'settings', label:'Pengaturan' },
 ];
@@ -9222,7 +9225,7 @@ const MODE_OPERATOR_MENU_CATEGORIES = [
   { key:'operasional', icon:'🚕', label:'Operasional Harian', keys:['dashboard','usage','bookings','gps'] },
   { key:'data-master', icon:'🗂️', label:'Data Master', keys:['cars','drivers','destinations','customers'] },
   { key:'servis-biaya', icon:'💳', label:'Servis, Dokumen & Biaya', keys:['service','docs','etoll','bbm'] },
-  { key:'laporan-admin', icon:'🛠️', label:'Laporan & Admin', keys:['monthlyreport','hapusdata','settings'] },
+  { key:'laporan-admin', icon:'🛠️', label:'Laporan & Admin', keys:['monthlyreport','analisa','hapusdata','settings'] },
 ];
 const MODE_OPERATOR_MENU_DEFAULT = {
   dashboard:true, usage:true, cars:false, gps:false, drivers:false, destinations:false, customers:false,
@@ -17528,7 +17531,12 @@ function wireKirimCustomer(editing, onChange){
   let data = null, memuat = false, dipilih = new Map(), temp = new Map(), sheet = null;
   let dataAt = 0, segar = false; // v3.338.0 -- waktu data antrian terakhir dimuat & penanda sedang memuat diam-diam
   const sudah = (editing && editing.pengirimanCustomers) || [];
-  const sub = x => [x.ekspedisi, x.dropship ? 'Dropship a.n. '+x.dropship : '', x.qtyTeks, x.tujuan].filter(Boolean).join(' · ');
+  const kgTeks = x => (Number(x.kg) > 0 ? (Math.round(Number(x.kg)*10)/10).toLocaleString('id-ID')+' kg' : ''); // v3.343.0
+  const sub = x => [x.ekspedisi, x.dropship ? 'Dropship a.n. '+x.dropship : '', x.qtyTeks, kgTeks(x), x.tujuan].filter(Boolean).join(' · ');
+  // v3.343.0 -- order yang diambil sopir lewat tombol Telegram "Ambil"
+  const sopirForm = ()=>{ const sel = document.getElementById('in-driver'); const id = sel ? sel.value : (editing && editing.driverId); const d = id ? state.drivers.find(v=>v.id===id) : null; return d ? String(d.nama||'').trim().toLowerCase() : ''; };
+  const ambilBadge = x => { if(!x.ambil || !x.ambil.oleh) return ''; const milik = sopirForm() && String(x.ambil.oleh).trim().toLowerCase() === sopirForm();
+    return `<span style="display:inline-block;margin-top:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;${milik?'background:var(--green-bg,#dcfce7);color:var(--green,#15803d);':'background:var(--amber-bg,#fef3c7);color:#b45309;'}">🙋 ${milik?'Diambil Anda':'Diambil: '+escapeHtml(x.ambil.oleh)}</span>`; };
   const TRUCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
   const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg>';
   const renderRow = ()=>{
@@ -17552,12 +17560,14 @@ function wireKirimCustomer(editing, onChange){
   const renderList = ()=>{
     const rows = document.getElementById('kcs-rows'); if(!rows) return;
     const q = (document.getElementById('kcs-q').value||'').toLowerCase().trim();
-    const baris = (data||[]).filter(x=>!q || (x.nama+' '+x.dropship+' '+x.tujuan).toLowerCase().includes(q));
+    const saya = sopirForm();
+    const baris = (data||[]).filter(x=>!q || (x.nama+' '+x.dropship+' '+x.tujuan+' '+((x.ambil&&x.ambil.oleh)||'')).toLowerCase().includes(q))
+      .map((x,i)=>({x,i,r: x.ambil && saya && String(x.ambil.oleh).trim().toLowerCase()===saya ? 0 : 1})).sort((a,b)=>a.r-b.r||a.i-b.i).map(o=>o.x); // v3.343.0 -- "Diambil Anda" paling atas
     rows.innerHTML = baris.length ? baris.map(x=>{
       const on = temp.has(x.id);
       return `<div role="checkbox" aria-checked="${on}" tabindex="0" data-id="${escapeHtml(x.id)}" style="display:flex;gap:12px;align-items:center;min-height:56px;box-sizing:border-box;padding:10px 14px;border-radius:12px;margin-bottom:6px;cursor:pointer;border:1px solid ${on?'var(--blue)':'var(--line)'};background:${on?'var(--blue-bg)':'var(--card)'};">
         <span style="width:22px;height:22px;border-radius:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid ${on?'var(--blue)':'var(--muted)'};background:${on?'var(--blue)':'transparent'};">${on?CHECK:''}</span>
-        <span style="min-width:0;"><div style="font-size:14px;font-weight:600;">${escapeHtml(x.nama)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sub(x))}</div>${custInfoHtml(x.nama)}</span></div>`;
+        <span style="min-width:0;"><div style="font-size:14px;font-weight:600;">${escapeHtml(x.nama)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(sub(x))}</div>${ambilBadge(x)}${custInfoHtml(x.nama)}</span></div>`;
     }).join('') : '<div style="font-size:13px;color:var(--muted);padding:12px 2px;">Tidak ada customer yang menunggu dikirim.</div>';
     rows.querySelectorAll('[data-id]').forEach(el=>{
       const toggle = ()=>{ const x = data.find(d=>d.id===el.dataset.id); if(!x) return;
@@ -22364,6 +22374,164 @@ function openEtollCardModal(editId){
 // yearMonth format "YYYY-MM". Mengembalikan { totalJarak, totalLiterBeli,
 // totalBiayaBbm, totalBiayaTol, totalBiayaServis, totalBiayaOperasional,
 // grandTotal, perMobil: [...] }
+
+/* ============================================================================
+   v3.344.0 -- ANALISA LOGISTIK (kirim sendiri vs ekspedisi mitra + kinerja armada)
+   Sumber: data FleetOps (perjalanan, BBM, tol, biaya operasional, servis) + Worker Logistik
+   GET /logistik/analisa (berat pesanan & ongkir mitra termurah per kota, dihitung di Logistik dari Master Data).
+   Upah sopir, pajak & asuransi SENGAJA tidak dihitung (keputusan pengguna 7 Des 2026).
+   ============================================================================ */
+let analisaCache = { hari: 0, at: 0, data: null, err: null };
+function analisaJarak(u){ return (u.odoKeluar!=null && u.odoKembali!=null && u.odoKembali>=u.odoKeluar) ? (u.odoKembali-u.odoKeluar) : 0; }
+function hitungAnalisaLogistik(hari, logistik){
+  const batas = new Date(Date.now() - hari*864e5).toISOString().slice(0,10);
+  const usage = state.usage.filter(u=> (u.tglKeluar||'') >= batas);
+  const servis = state.services.filter(s=> (s.tanggal||'') >= batas);
+  const tahun = hari/365;
+  const mitraPer = new Map(); // fuId -> data Logistik
+  ((logistik && logistik.data) || []).forEach(x=> mitraPer.set(x.id, x));
+  const perMobil = state.cars.map(car=>{
+    const trips = usage.filter(u=> u.carId===car.id);
+    const nyata = trips.filter(u=> u.jenisPenggunaan!=='isi-bbm-saja');
+    const jarak = trips.reduce((a,u)=> a+analisaJarak(u), 0);
+    const liter = trips.reduce((a,u)=> a+(Number(u.literBensin)||0), 0);
+    const bbm = trips.reduce((a,u)=> a+(Number(u.biayaBensin)||0), 0);
+    const tol = trips.reduce((a,u)=>{ const t = getBiayaTolTerpakai(u); return a+(t ? t.biayaTol : 0); }, 0);
+    const opLain = (u)=> u.jenisPenggunaan==='pribadi' ? 0 : usageBiayaOpItems(u).filter(it=> it.kategori!=='Isi BBM' && it.kategori!=='Isi E-Toll').reduce((s,it)=> s+(Number(it.nominal)||0), 0);
+    const op = trips.reduce((a,u)=> a+opLain(u), 0);
+    const srv = servis.filter(s=> s.carId===car.id).reduce((a,s)=> a+serviceItems(s).reduce((b,it)=> b+(Number(it.biaya)||0), 0), 0);
+    const bbmPerKm = jarak>0 ? bbm/jarak : 0, srvPerKm = jarak>0 ? srv/jarak : 0;
+    const hariPakai = new Set(nyata.map(u=> (u.tglKeluar||'').slice(0,10)).filter(Boolean)).size;
+    // perjalanan kirim customer: biaya internal vs ongkir mitra
+    const kirim = nyata.filter(u=> Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.length);
+    let kgTotal = 0, custTotal = 0, internalBanding = 0, mitraBanding = 0, tripBanding = 0;
+    const perTrip = kirim.map(u=>{
+      const cust = u.pengirimanCustomers.map(c=> ({ c, l: mitraPer.get(c.fuId) }));
+      const kg = cust.reduce((a,x)=> a+((x.l && Number(x.l.kg))||0), 0);
+      const internal = Math.round(analisaJarak(u)*(bbmPerKm+srvPerKm) + ((getBiayaTolTerpakai(u)||{}).biayaTol||0) + opLain(u));
+      const lengkap = analisaJarak(u)>0 && cust.length && cust.every(x=> x.l && x.l.mitra && Number(x.l.kg)>0);
+      const mitra = lengkap ? cust.reduce((a,x)=> a+x.l.mitra.biaya, 0) : null;
+      kgTotal += kg; custTotal += cust.length;
+      if(lengkap){ internalBanding += internal; mitraBanding += mitra; tripBanding++; }
+      return { u, cust, kg, internal, mitra, lengkap };
+    });
+    return { car, nTrip: nyata.length, jarak, liter, bbm, tol, op, srv, hariPakai, kirim: perTrip, kgTotal, custTotal, internalBanding, mitraBanding, tripBanding,
+      perKm: jarak>0 ? (bbm+tol+op+srv)/jarak : null, kmPerL: (jarak>0 && liter>0) ? jarak/liter : null,
+      srvTahun: tahun>0 ? srv/tahun : 0, pakaiPct: Math.round(hariPakai/hari*100) };
+  }).filter(r=> r.nTrip || r.srv || r.bbm);
+  // per kota (biaya perjalanan dibagi ke customer menurut berat; tanpa berat -> dibagi rata)
+  const kota = new Map();
+  perMobil.forEach(m=> m.kirim.forEach(t=>{
+    const totKg = t.cust.reduce((a,x)=> a+((x.l && Number(x.l.kg))||0), 0);
+    t.cust.forEach(x=>{
+      const nama = (x.l && x.l.tujuan) || x.c.tujuan || 'Tanpa kota';
+      const bagi = totKg>0 && x.l && Number(x.l.kg)>0 ? Number(x.l.kg)/totKg : 1/t.cust.length;
+      if(!kota.has(nama)) kota.set(nama, { nama, n:0, kg:0, internal:0, mitra:0, kgBanding:0, trip:new Set(), biayaTrip:0, perKgMitra:[] });
+      const k = kota.get(nama); k.n++; k.kg += (x.l && Number(x.l.kg)) || 0;
+      if(!k.trip.has(t.u.id)){ k.trip.add(t.u.id); k.biayaTrip += t.internal; }
+      if(t.lengkap){ k.internal += t.internal*bagi; k.mitra += x.l.mitra.biaya; k.kgBanding += Number(x.l.kg); }
+      if(x.l && x.l.mitra) k.perKgMitra.push(x.l.mitra.perKg);
+    });
+  }));
+  const daftarKota = [...kota.values()].map(k=>{
+    const rataTrip = k.trip.size ? k.biayaTrip/k.trip.size : 0;
+    const perKgMitra = k.perKgMitra.length ? k.perKgMitra.reduce((a,b)=>a+b,0)/k.perKgMitra.length : 0;
+    return { ...k, nTrip: k.trip.size, inKg: k.kgBanding>0 ? k.internal/k.kgBanding : null, mitraKg: k.kgBanding>0 ? k.mitra/k.kgBanding : null,
+      impasKg: perKgMitra>0 && rataTrip>0 ? Math.ceil(rataTrip/perKgMitra/10)*10 : null, saran: k.kgBanding>0 ? (k.internal<=k.mitra ? 'sendiri' : 'mitra') : null };
+  }).sort((a,b)=> b.n-a.n);
+  const sum = (k)=> perMobil.reduce((a,r)=> a+(r[k]||0), 0);
+  const tot = { jarak: sum('jarak'), liter: sum('liter'), bbm: sum('bbm'), tol: sum('tol'), op: sum('op'), srv: sum('srv'), kg: sum('kgTotal'), cust: sum('custTotal'),
+    internal: sum('internalBanding'), mitra: sum('mitraBanding'), tripBanding: sum('tripBanding'), tripKirim: perMobil.reduce((a,r)=> a+r.kirim.length, 0) };
+  tot.perKm = tot.jarak>0 ? (tot.bbm+tot.tol+tot.op+tot.srv)/tot.jarak : null;
+  tot.kmPerL = tot.jarak>0 && tot.liter>0 ? tot.jarak/tot.liter : null;
+  tot.srvTahun = tahun>0 ? tot.srv/tahun : 0;
+  tot.srvTahunPerMobil = perMobil.length ? tot.srvTahun/perMobil.length : 0;
+  tot.kgBanding = daftarKota.reduce((a,k)=> a+k.kgBanding, 0);
+  return { hari, perMobil, daftarKota, tot };
+}
+function renderAnalisaLogistik(){
+  document.getElementById('header-actions').innerHTML = '';
+  const hariAwal = analisaCache.hari || 365;
+  document.getElementById('content').innerHTML = `
+    <div class="panel"><div class="panel-body" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="field" style="max-width:220px;margin:0;"><label>Periode</label>
+        <select id="an-hari"><option value="90">3 bulan terakhir</option><option value="180">6 bulan terakhir</option><option value="365">12 bulan terakhir</option></select></div>
+      <button type="button" class="btn btn-ghost" id="an-muat" style="min-height:42px;">🔄 Muat ulang</button>
+    </div></div>
+    <div id="an-body"></div>`;
+  const sel = document.getElementById('an-hari'); sel.value = String(hariAwal);
+  const rp = (n)=> fmtMoney(Math.round(n||0));
+  const angka = (n, d)=> (n==null ? '—' : Number(n).toLocaleString('id-ID', { maximumFractionDigits: d||0 }));
+  const gambar = ()=>{
+    const hari = Number(sel.value)||365;
+    const lg = analisaCache.hari===hari ? analisaCache.data : null;
+    const r = hitungAnalisaLogistik(hari, lg);
+    const t = r.tot, body = document.getElementById('an-body'); if(!body) return;
+    const hemat = t.mitra - t.internal;
+    let infoMitra = '';
+    if(analisaCache.err && analisaCache.hari===hari) infoMitra = `<div style="background:var(--amber-bg,#fef3c7);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:12px;">⚠️ Data ongkir mitra dari Logistik belum bisa dimuat: ${escapeHtml(analisaCache.err)}. Bagian armada di bawah tetap akurat.</div>`;
+    else if(!lg) infoMitra = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Memuat data ongkir mitra dari Logistik…</div>';
+    const banding = t.tripBanding>0 ? `
+      <div class="report-grand-total" style="margin-top:0;${hemat>=0?'':'background:var(--red-bg,#fef2f2);'}">
+        <span>${hemat>=0?'✅ Kirim sendiri lebih hemat':'⚠️ Kirim sendiri lebih mahal'} · ${t.tripBanding} perjalanan</span><b>${rp(Math.abs(hemat))}</b></div>
+      <div class="report-summary-grid" style="margin-top:12px;">
+        <div class="report-summary-item"><span class="k">Kirim sendiri</span><span class="v">${rp(t.internal)}</span><span style="font-size:11.5px;color:var(--muted);">${t.kgBanding>0?rp(t.internal/t.kgBanding)+' / kg':''}</span></div>
+        <div class="report-summary-item"><span class="k">Jika lewat mitra</span><span class="v">${rp(t.mitra)}</span><span style="font-size:11.5px;color:var(--muted);">${t.kgBanding>0?rp(t.mitra/t.kgBanding)+' / kg':''}</span></div>
+      </div>
+      ${t.tripKirim>t.tripBanding ? `<p style="font-size:11.5px;color:var(--muted);margin:0;">${t.tripKirim-t.tripBanding} perjalanan kirim tidak dibandingkan (berat pesanan, tarif mitra kota tujuan, atau jarak belum tercatat).</p>` : ''}`
+      : `<p style="font-size:13px;color:var(--muted);margin:0;">${t.tripKirim ? 'Belum ada perjalanan kirim yang lengkap datanya (berat pesanan, tarif mitra kota tujuan, dan jarak) untuk dibandingkan.' : 'Belum ada perjalanan kirim customer di periode ini.'}</p>`;
+    const kotaHtml = r.daftarKota.length ? `
+      <div class="table-scroll desktop-data-table"><table>
+        <thead><tr><th>Kota</th><th>Kiriman</th><th>Sendiri / kg</th><th>Mitra / kg</th><th>Titik impas</th><th>Saran</th></tr></thead>
+        <tbody>${r.daftarKota.map(k=>`<tr><td>${escapeHtml(k.nama)}</td><td>${k.n} cust · ${angka(k.kg)} kg</td><td>${k.inKg!=null?rp(k.inKg):'—'}</td><td>${k.mitraKg!=null?rp(k.mitraKg):'—'}</td><td>${k.impasKg!=null?'≥ '+angka(k.impasKg)+' kg/trip':'—'}</td><td>${k.saran==='sendiri'?'<span class="badge ok">Kirim sendiri</span>':k.saran==='mitra'?'<span class="badge warn">Lewat mitra</span>':'<span class="badge neutral">Data kurang</span>'}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="data-card-list">${r.daftarKota.map(k=>`
+        <div class="data-card"><div class="data-card-title"><span>${escapeHtml(k.nama)}</span>${k.saran==='sendiri'?'<span class="badge ok">Kirim sendiri</span>':k.saran==='mitra'?'<span class="badge warn">Lewat mitra</span>':'<span class="badge neutral">Data kurang</span>'}</div>
+          <div class="data-card-row"><span class="k">Kiriman</span><span class="v">${k.n} customer · ${angka(k.kg)} kg</span></div>
+          <div class="data-card-row"><span class="k">Kirim sendiri</span><span class="v">${k.inKg!=null?rp(k.inKg)+' / kg':'—'}</span></div>
+          <div class="data-card-row"><span class="k">Mitra termurah</span><span class="v">${k.mitraKg!=null?rp(k.mitraKg)+' / kg':'—'}</span></div>
+          <div class="data-card-row"><span class="k">Titik impas</span><span class="v">${k.impasKg!=null?'≥ '+angka(k.impasKg)+' kg / perjalanan':'—'}</span></div></div>`).join('')}</div>
+      <p style="font-size:11.5px;color:var(--muted);margin:10px 0 0;line-height:1.5;">Titik impas = berat minimal dalam satu perjalanan ke kota itu supaya kirim sendiri tidak lebih mahal dari tarif mitra termurah (dari rata-rata biaya perjalanan ke kota tersebut).</p>`
+      : emptyState('🗺️', 'Belum ada pengiriman customer per kota di periode ini.');
+    const mobilHtml = r.perMobil.length ? `<div class="data-card-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">${r.perMobil.map(m=>{
+      const hm = m.mitraBanding - m.internalBanding;
+      return `<div class="data-card" style="margin:0;"><div class="data-card-title"><span>${escapeHtml(carLabel(m.car.id))}</span></div>
+        <div class="data-card-row"><span class="k">Perawatan / tahun</span><span class="v">${rp(m.srvTahun)}</span></div>
+        <div class="data-card-row"><span class="k">Biaya per km</span><span class="v">${m.perKm!=null?rp(m.perKm):'—'}</span></div>
+        <div class="data-card-row"><span class="k">BBM</span><span class="v">${m.kmPerL!=null?angka(m.kmPerL,1)+' km/L':'—'}</span></div>
+        <div class="data-card-row"><span class="k">Muatan rata-rata</span><span class="v">${m.kirim.length?angka(m.kgTotal/m.kirim.length)+' kg · '+angka(m.custTotal/m.kirim.length,1)+' cust':'—'}</span></div>
+        <div class="data-card-row"><span class="k">Pemakaian</span><span class="v">${m.pakaiPct}% hari (${m.nTrip} perjalanan)</span></div>
+        <div class="data-card-row"><span class="k">vs Mitra</span><span class="v" style="font-weight:700;color:${m.tripBanding?(hm>=0?'var(--green,#15803d)':'var(--red,#dc2626)'):'var(--muted)'};">${m.tripBanding?(hm>=0?'Hemat ':'Lebih mahal ')+rp(Math.abs(hm)):'—'}</span></div></div>`;
+    }).join('')}</div>` : emptyState('🚗', 'Belum ada aktivitas mobil di periode ini.');
+    body.innerHTML = `
+      <div class="panel"><div class="panel-head"><h2>🚚 Kirim sendiri vs Mitra</h2></div><div class="panel-body">${infoMitra}${banding}</div></div>
+      <div class="panel"><div class="panel-head"><h2>🛠️ Armada · ${hari===365?'12':hari===180?'6':'3'} bulan</h2></div><div class="panel-body">
+        <div class="report-summary-grid">
+          <div class="report-summary-item"><span class="k">Perawatan / tahun</span><span class="v">${rp(t.srvTahun)}</span><span style="font-size:11.5px;color:var(--muted);">rata-rata ${rp(t.srvTahunPerMobil)} per mobil</span></div>
+          <div class="report-summary-item"><span class="k">Biaya per km</span><span class="v">${t.perKm!=null?rp(t.perKm):'—'}</span><span style="font-size:11.5px;color:var(--muted);">BBM + tol + operasional + servis</span></div>
+          <div class="report-summary-item"><span class="k">Konsumsi BBM</span><span class="v">${t.kmPerL!=null?angka(t.kmPerL,1)+' km/L':'—'}</span></div>
+          <div class="report-summary-item"><span class="k">Muatan rata-rata</span><span class="v">${t.tripKirim?angka(t.kg/t.tripKirim)+' kg':'—'}</span><span style="font-size:11.5px;color:var(--muted);">${t.tripKirim?angka(t.cust/t.tripKirim,1)+' customer / perjalanan':''}</span></div>
+        </div>
+        ${hari<365?'<p style="font-size:11.5px;color:var(--muted);margin:0;">Perawatan per tahun diproyeksikan dari periode yang dipilih.</p>':''}
+      </div></div>
+      <div class="panel"><div class="panel-head"><h2>📍 Saran per kota</h2></div><div class="panel-body">${kotaHtml}</div></div>
+      <div class="panel"><div class="panel-head"><h2>🚗 Per mobil</h2></div><div class="panel-body">${mobilHtml}</div></div>`;
+  };
+  const muat = (paksa)=>{
+    const hari = Number(sel.value)||365;
+    if(!paksa && analisaCache.hari===hari && analisaCache.data && Date.now()-analisaCache.at < 10*60e3){ gambar(); return; }
+    analisaCache = { hari, at: Date.now(), data: null, err: null };
+    gambar();
+    if(!isGhConnected() || !ghConfig.notifySecret){ analisaCache.err = 'aplikasi belum tersambung ke Worker FleetOps'; gambar(); return; }
+    fleetopsWorkerFetch('/logistik/analisa?hari='+hari)
+      .then(j=>{ if(analisaCache.hari!==hari) return; analisaCache.data = j; analisaCache.at = Date.now(); if(currentRoute==='analisa') gambar(); })
+      .catch(e=>{ if(analisaCache.hari!==hari) return; analisaCache.err = (typeof fleetopsFriendlyErr==='function' ? fleetopsFriendlyErr(e) : e.message); if(currentRoute==='analisa') gambar(); });
+  };
+  sel.onchange = ()=> muat(false);
+  document.getElementById('an-muat').onclick = ()=> muat(true);
+  muat(false);
+}
+
 function computeMonthlyReport(yearMonth){
   const usageBulanIni = state.usage.filter(u=> (u.tglKeluar||'').startsWith(yearMonth));
   const servicesBulanIni = state.services.filter(s=> (s.tanggal||'').startsWith(yearMonth));
@@ -23670,6 +23838,25 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.344.0',
+    date: '7 Des 2026',
+    notes: [
+      '📊 BARU: menu "Analisa Logistik" (di bawah Laporan Bulanan). Satu halaman berisi: perbandingan biaya kirim sendiri vs ekspedisi mitra (total hemat/rugi, biaya per kg), saran per kota beserta titik impas (berat minimal per perjalanan agar kirim sendiri lebih murah), rata-rata biaya perawatan per tahun, biaya per km, konsumsi BBM, muatan rata-rata, dan pemakaian armada -- ringkasan armada di atas, rincian per mobil di bawah.',
+      '🧮 Biaya kirim sendiri = jarak perjalanan x biaya BBM per km mobil itu + tol perjalanan + biaya operasional perjalanan + perawatan per km. Ongkir mitra = tarif per kg termurah di Master Data Logistik untuk kota tujuan x berat pesanan (menghormati minimal kg). Upah sopir, pajak, dan asuransi tidak dihitung.',
+      '🔧 Butuh Worker Logistik 1.26.17 dan Worker FleetOps 3.328.0. Tanpa itu, bagian armada tetap tampil dan bagian perbandingan mitra memberi keterangan.',
+    ]
+  },
+  {
+    v: '3.343.0',
+    date: '7 Des 2026',
+    notes: [
+      '📦 BARU: setiap pesanan ekspedisi Internal (selain Diambil Sendiri) yang masuk dari Rincian Pemesanan langsung dikirim ke Telegram SEMUA sopir, lengkap dengan nama customer, tujuan, jumlah barang, berat (kg), dan jumlah antrian.',
+      '🙋 Tombol "Ambil" di pesan itu: sopir pertama yang menekan mendapat order tersebut; pesan di sopir lain otomatis berubah jadi "Sudah diambil oleh ...". Pengambil bisa menekan "Lepas" bila batal, dan tombol Ambil kembali muncul untuk semua sopir.',
+      '🚚 Catat Perjalanan > Pilih customer: tiap customer kini menampilkan berat (kg) dan tanda "Diambil: nama sopir". Order yang diambil sopir yang sedang mencatat perjalanan ditandai "Diambil Anda" dan tampil paling atas.',
+      '🔧 Perlu deploy ulang (urutan: Worker Logistik 1.26.17, Worker Rincian v565, Worker FleetOps 3.328.0, lalu app). Isi Variable FLEETOPS_URL di Worker Logistik.',
+    ]
+  },
   {
     v: '3.342.0',
     date: '5 Des 2026',
