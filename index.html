@@ -777,6 +777,10 @@
        160) -- supaya urutan itu tidak berubah. */
     z-index:145;padding:20px;
   }
+  /* v3.345.0 -- lapisan peta Leaflet (pane 400-700, kontrol 1000) dikurung di dalam petanya sendiri. Sebelumnya z-index itu
+     ikut bersaing di level halaman sehingga MENUTUPI popup (.modal-overlay z-index 145), mis. "Lihat Detail" di Lacak
+     Kendaraan tampilan Peta. isolation:isolate membuat konteks tumpukan sendiri; urutan di dalam peta tidak berubah. */
+  .leaflet-container{ isolation:isolate; }
   /* v3.245.0 -- BARU: saat modal (mis. Catat Perjalanan) terbuka, bar
      navigasi bawah geser (#mobile-bottom-nav, KHUSUS HP + peran Sopir)
      disembunyikan total -- sebelumnya (v3.244.0) cuma dipastikan TIDAK
@@ -2597,7 +2601,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.344.0';
+const APP_VERSION = '3.345.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -23838,6 +23842,13 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.345.0',
+    date: '7 Des 2026',
+    notes: [
+      '🛠️ Perbaikan: di Lacak Kendaraan tampilan Peta, tombol "Lihat Detail" pada mobil sekarang membuka popup di ATAS peta. Sebelumnya popup tertutup peta karena lapisan peta (Leaflet) berada di atas popup.',
+    ]
+  },
   {
     v: '3.344.0',
     date: '7 Des 2026',
