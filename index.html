@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.352.0">
+<meta name="app-version" content="3.353.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2313,6 +2313,15 @@
   .bcw-ttl span{font-size:12px;opacity:.9;display:block;margin-top:1px;}
   .bcw-tg{font-size:11.5px;text-decoration:underline;font-weight:600;white-space:nowrap;}
   .bcw-x{background:none;border:none;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px;font-family:inherit;}
+  .bcw-head .bcw-clear{background:none;border:none;cursor:pointer;padding:4px 6px;display:flex;align-items:center;justify-content:center;}
+  .bcw-head .bcw-clear svg{width:19px;height:19px;}
+  .bcw-head .bcw-clear:focus-visible{outline:2px solid #fff;outline-offset:1px;}
+  #bcw-confirm{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fdecea;color:#7a1c14;font-size:12.5px;border-bottom:1px solid var(--line);}
+  #bcw-confirm[hidden]{display:none;}
+  #bcw-confirm span{flex:1;line-height:1.3;}
+  #bcw-confirm button{border:0;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+  #bcw-confirm .yes{background:#d93025;color:#fff;}
+  #bcw-confirm .no{background:rgba(0,0,0,.08);color:inherit;}
   .bcw-head .bcw-x:focus-visible,.bcw-head .bcw-tg:focus-visible{outline:2px solid #fff;outline-offset:1px;}
   #bcw-list{flex:1;overflow-y:auto;padding:14px;background:var(--bc-bg);display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}
   .bcw-row{display:flex;}
@@ -2908,7 +2917,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.352.0';
+const APP_VERSION = '3.353.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -24248,6 +24257,8 @@ function wirePinEnterKey(inputId){
   var CHIPS = [['📋 Menu','/menu'],['🚗 Berangkat','/berangkat'],['🏁 Akhiri trip','/akhiri trip'],['⛽ Isi BBM','/isi'],['💰 Saldo','/saldo'],['📅 Booking','/booking'],['🧾 Kirim nota','/kirim'],['❓ Bantuan','/rekomendasi']];
   var MAKS_BYTE = 20 * 1024 * 1024;
   var root = null, listEl, inEl, sendEl, attEl, menuEl;
+  var HAPUS_KEY = 'fleetops_bcw_hapus_sampai';
+  function hapusSampai(){ try{ return Number(localStorage.getItem(HAPUS_KEY)) || 0; }catch(e){ return 0; } }
   var lastId = 0, lastUbah = 0, ids = new Set(), rows = new Map(), buka = false, siap = false, mengirim = false, timer = null, cepatSampai = 0, terakhirAda = Date.now(), berkas = null, tmpN = 0;
 
   function base(){
@@ -24286,7 +24297,9 @@ function wirePinEnterKey(inputId){
         '<div class="bcw-head"><div class="bcw-av"><svg width="22" height="22" viewBox="0 0 240 240" fill="none"><path d="M180 60L45 112c-9 3-9 9-2 11l35 11 13 42c2 5 4 7 8 7 5 0 7-2 9-4l17-17 35 26c6 4 11 2 13-6l24-113c3-10-4-15-13-11z" fill="#fff"/></svg></div>' +
         '<div class="bcw-ttl"><b>Bot Telegram</b><span>Chat langsung di sini &middot; dibalas bot</span></div>' +
         '<a class="bcw-tg" href="https://t.me/'+BOT+'" target="_blank" rel="noopener">Buka di Telegram</a>' +
+        '<button class="bcw-clear" id="bcw-clear" aria-label="Hapus semua pesan" title="Hapus semua pesan"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
         '<button class="bcw-x" id="bcw-x" aria-label="Tutup">&times;</button></div>' +
+        '<div id="bcw-confirm" hidden><span>Hapus semua pesan di chat ini?</span><button type="button" class="no" id="bcw-no">Batal</button><button type="button" class="yes" id="bcw-yes">Hapus</button></div>' +
         '<div id="bcw-list"></div>' +
         '<div id="bcw-chips" role="group" aria-label="Pintasan perintah">' + CHIPS.map(function(c){ return '<button type="button" data-kirim="'+c[1]+'">'+c[0]+'</button>'; }).join('') + '</div>' +
         '<div id="bcw-att" hidden></div>' +
@@ -24304,6 +24317,15 @@ function wirePinEnterKey(inputId){
     attEl = root.querySelector('#bcw-att'); menuEl = root.querySelector('#bcw-menu');
 
     root.querySelector('#bcw-x').addEventListener('click', tutup);
+    var konfirm = root.querySelector('#bcw-confirm');
+    root.querySelector('#bcw-clear').addEventListener('click', function(){ konfirm.hidden = !konfirm.hidden; });
+    root.querySelector('#bcw-no').addEventListener('click', function(){ konfirm.hidden = true; });
+    root.querySelector('#bcw-yes').addEventListener('click', function(){
+      konfirm.hidden = true;
+      // Hapus di perangkat ini: pesan sampai id terakhir disembunyikan (tidak dimuat lagi saat chat dibuka ulang)
+      try{ localStorage.setItem(HAPUS_KEY, String(lastId)); }catch(e){}
+      rows.clear(); salam(); showToast('Pesan dihapus dari layar ini.');
+    });
     root.addEventListener('click', function(e){ if(!e.target.closest('#bcw-clip,#bcw-menu')) menuEl.hidden = true; });
     root.querySelector('#bcw-chips').addEventListener('click', function(e){ var b = e.target.closest('button[data-kirim]'); if(b) kirim(b.dataset.kirim); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && buka) tutup(); });
@@ -24396,8 +24418,9 @@ function wirePinEnterKey(inputId){
       return;
     }
     ids.add(m.id); if(m.id > lastId) lastId = m.id;
-    if(m.hapus) return;
+    if(m.hapus || m.id <= hapusSampai()) return;
     terakhirAda = Date.now();
+    var sapa = listEl.querySelector('.bcw-info'); if(sapa) sapa.remove();
     var dekat = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 120;
     var row = gelembung(m); rows.set(m.id, row); listEl.appendChild(row);
     if(dekat) bawah();
@@ -24412,7 +24435,7 @@ function wirePinEnterKey(inputId){
       if(!d || !d.ok){ if(awal) cadangan((d && d.error) || 'Chat belum bisa dimuat.'); return false; }
       if(awal){ listEl.innerHTML = ''; siap = true; }
       (d.pesan || []).forEach(tambah);
-      if(awal && !(d.pesan || []).length) salam();
+      if(awal && !rows.size) salam();
       if(awal) bawah();
       return true;
     }catch(e){ if(awal) cadangan('Server tidak bisa dihubungi. Periksa koneksi internet.'); return false; }
@@ -24425,7 +24448,7 @@ function wirePinEnterKey(inputId){
       if(buka && siap && !mengirim && !document.hidden){
         var ada = listEl.querySelector('.bcw-info'); 
         await ambil(false);
-        if(ada && ids.size){ var x = listEl.querySelector('.bcw-info'); if(x) x.remove(); }
+        if(ada && rows.size){ var x = listEl.querySelector('.bcw-info'); if(x) x.remove(); }
       }
       jadwal();
     }, jeda);
@@ -24516,7 +24539,7 @@ function wirePinEnterKey(inputId){
     if(await ambil(true)) jadwal();
   }
   function tutup(){
-    buka = false; clearTimeout(timer); if(root) root.hidden = true;
+    buka = false; var kf = root && root.querySelector('#bcw-confirm'); if(kf) kf.hidden = true; clearTimeout(timer); if(root) root.hidden = true;
   }
   window.openBotChat = bukaChat;
 
@@ -24532,6 +24555,14 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.353.0',
+    date: '10 Des 2026',
+    notes: [
+      '🗑️ Tombol hapus pesan (ikon tempat sampah di header): menghapus semua pesan dari layar di perangkat ini, dengan konfirmasi dulu. Pesan lama tidak muncul lagi saat chat dibuka ulang; pesan baru tetap masuk normal. Riwayat di server TIDAK ikut terhapus.',
+      '🔧 Hanya index.html + sw.js yang diubah. Worker FleetOps TIDAK perlu diupload ulang.',
+    ]
+  },
   {
     v: '3.352.0',
     date: '10 Des 2026',
