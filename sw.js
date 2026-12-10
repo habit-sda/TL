@@ -7,6 +7,9 @@
    sendiri sudah otomatis fresh tanpa ini, TAPI popup notifikasi fitur baru
    tetap butuh sw.js berubah supaya terdeteksi sebagai "ada update".
 
+   v398 -- rilis app v3.356.0 (tombol Hubungkan Data Tujuan lama ke customer). Tidak ada perubahan logika SW.
+   v397 -- rilis app v3.355.0 (tombol Gabungkan customer bisa menggabungkan ke baris Data Tujuan). Tidak ada perubahan logika SW.
+   v396 -- rilis app v3.354.0 (customer Logistik tidak dibuang saat gagal kirim, kirim ulang otomatis, tampil di Riwayat Perjalanan). Tidak ada perubahan logika SW.
    v395 -- rilis app v3.353.0 (tombol hapus pesan di chat Bot Telegram). Tidak ada perubahan logika SW.
    v394 -- rilis app v3.352.0 (tampilan chat Bot Telegram jadi bubble chat seperti Min Ha). Tidak ada perubahan logika SW.
    v393 -- rilis app v3.351.0 (chat bot dalam aplikasi tersambung ke Worker 3.334.0). Tidak ada perubahan logika SW.
@@ -51,7 +54,7 @@
             "undefined" (selalu ada jawaban valid).
      FIX 7  sw.js sendiri tidak pernah diambil dari cache.
    ============================================================ */
-const CACHE_VERSION = "v395";
+const CACHE_VERSION = "v398";
 const CACHE_NAME = "fleetops-cache-" + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 6000; // batas tunggu jaringan untuk HTML sebelum pakai cache
 // File same-origin yang wajib ada supaya app bisa dibuka offline.

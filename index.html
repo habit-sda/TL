@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.353.0">
+<meta name="app-version" content="3.356.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2917,7 +2917,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.353.0';
+const APP_VERSION = '3.356.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -12783,8 +12783,12 @@ async function syncCustomersFromLogistik(){
     state.customersInternal.forEach(k=> (k.alias||[]).forEach(a=> aliasIdx.set(a, k)));
     const ekstra = new Map();
     const dataBersih = [];
+    // v3.355.0 -- customer yang sudah digabungkan ke baris Data Tujuan (alias di baris tujuan) tidak dibuat ulang
+    const aliasTujuan = new Set();
+    (state.destinations||[]).forEach(d=> (d.alias||[]).forEach(a=> aliasTujuan.add(a)));
     data.forEach(x=>{
       if(!x || !x.id || !x.nama){ return; }
+      if(aliasTujuan.has('lg:'+x.id) || aliasTujuan.has(custNorm(x.nama))){ return; }
       const R = aliasIdx.get('lg:'+x.id) || aliasIdx.get(custNorm(x.nama));
       if(R && R.id!=='lg:'+x.id && custNorm(R.nama)!==custNorm(x.nama)){
         const e = ekstra.get(R.id) || { n:0, akhir:'', eks:[] };
@@ -12845,7 +12849,7 @@ function renderCustomers(){
   const bolehSinkron = isModeOperatorSubmenuVisible('customers','sinkron');
   const bolehGabung = state.customersInternal.length > 1 && bolehSinkron; // v3.340.0 -- hanya yang boleh mengelola sinkron/Data Customer
   document.getElementById('header-actions').innerHTML =
-    `${bolehSinkron ? '<button class="btn btn-primary" id="btn-sync-customers">🔄 Sinkron dari Logistik</button>' : ''}${exportBtnHtml('btn-export-customers')}`;
+    `${bolehSinkron ? '<button class="btn btn-primary" id="btn-sync-customers">🔄 Sinkron dari Logistik</button><button class="btn btn-ghost" id="btn-hubung-tujuan">🔗 Hubungkan Data Tujuan</button>' : ''}${exportBtnHtml('btn-export-customers')}`;
   document.getElementById('btn-export-customers').onclick = ()=>{
     exportToExcel('data-customer', 'Data Customer', state.customersInternal.map(c=>({
       Kode:c.kode||'', Customer:c.nama, Kota:c.kota||'', Ekspedisi:(c.ekspedisi||[]).join(', '), Rute:custRuteArr(c).join(' → '),
@@ -12947,12 +12951,138 @@ function renderCustomers(){
     if(manual && r) showToast(r.baru||r.ubah ? `Sinkron selesai: ${r.baru} baru, ${r.ubah} diperbarui.` : 'Sudah yang terbaru.', false, '🚚');
   }
   document.getElementById('btn-sync-customers')?.addEventListener('click', ()=> jalankanSync(true));
+  document.getElementById('btn-hubung-tujuan')?.addEventListener('click', openHubungTujuanModal); // v3.356.0
   document.getElementById('customer-search').addEventListener('input', e=>{ custSync.q = e.target.value; renderTable(); });
   wireSearchClear('customer-search');
   renderStatus(); renderFilter(); renderTable();
   if(isGhConnected() && ghConfig.notifySecret && (Date.now()-custSync.at > CUST_SYNC_MIN_GAP_MS)) jalankanSync(false);
 }
 
+// v3.356.0 -- HUBUNGKAN Data Tujuan LAMA ke customer. Fitur customer baru, sedangkan Data Tujuan & riwayat perjalanan sudah lama
+// ada dengan penulisan nama yang berbeda ("TOKO ABADI SBY" vs "ABADI"). Customer TETAP ada; baris tujuan lama diganti namanya
+// (atau dilebur ke baris tujuan yang sudah bernama sama dengan customer) dan riwayat perjalanan/booking SELESAI ikut memakai nama customer,
+// sehingga jarak, BBM, dan durasi menyatu. Perjalanan yang sedang berjalan tidak diubah.
+const HUB_STOP = new Set(['PT','CV','UD','TK','TOKO','PD','NEW','CAB','CABANG']);
+function hubToken(n){ return custNorm(n).replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(t=> t && !HUB_STOP.has(t)); }
+function hubLev(a,b){
+  const m=a.length, n=b.length; if(!m) return n; if(!n) return m;
+  let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1, c[j-1]+1, p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[n];
+}
+function hubSkor(a,b){
+  const A=hubToken(a), B=hubToken(b); if(!A.length||!B.length) return 0;
+  if(A.join(' ')===B.join(' ')) return 1;
+  const cocok=(x,y)=> x===y || (x.length>=5 && y.length>=5 && hubLev(x,y)<=1);
+  const pakai=new Set(); let inter=0;
+  A.forEach(x=>{ const j=B.findIndex((y,i)=>!pakai.has(i) && cocok(x,y)); if(j>=0){ pakai.add(j); inter++; } });
+  return 2*inter/(A.length+B.length);
+}
+// tujuan yang belum terhubung = tidak ada customer dengan nama yang sama
+function hubTujuanBelumTerhubung(){
+  const namaCust = new Set(state.customersInternal.map(c=>custNorm(c.nama)));
+  return (state.destinations||[]).filter(d=> d && d.nama && !namaCust.has(custNorm(d.nama)));
+}
+function custHubungkanTujuan(dest, cust){
+  const lama = dest.nama, baru = cust.nama;
+  let trip = 0;
+  if(cust.jarakKm==null && dest.jarakKm!=null) cust.jarakKm = dest.jarakKm;
+  if(cust.bbmLiter==null && dest.bbmLiter!=null) cust.bbmLiter = dest.bbmLiter;
+  if(!cust.mapsLink && dest.mapsLink) cust.mapsLink = dest.mapsLink;
+  touch(cust);
+  if(namaKey(lama)!==namaKey(baru)){
+    const sama = t=> namaKey(t)===namaKey(lama);
+    state.usage.forEach(u=>{
+      if(u.status==='digunakan') return;
+      let ubah = false;
+      if(sama(u.tujuan)){ u.tujuan = baru; ubah = true; }
+      if(Array.isArray(u.tujuanTambahan) && u.tujuanTambahan.some(sama)){ u.tujuanTambahan = u.tujuanTambahan.map(t=> sama(t) ? baru : t); ubah = true; }
+      if(ubah){ touch(u); trip++; }
+    });
+    state.bookings.forEach(b=>{ if(sama(b.tujuan)){ b.tujuan = baru; touch(b); } });
+    const dT = findDestinationByName(baru);
+    if(dT && dT!==dest){
+      if(dT.jarakKm==null && dest.jarakKm!=null) dT.jarakKm = dest.jarakKm;
+      if(dT.bbmLiter==null && dest.bbmLiter!=null) dT.bbmLiter = dest.bbmLiter;
+      if(!dT.mapsLink && dest.mapsLink) dT.mapsLink = dest.mapsLink;
+      touch(dT);
+      state.destinations = state.destinations.filter(d=> d!==dest);
+      markDeleted('destinations', dest.id);
+      markDestinationNameDeleted(lama);
+    } else { dest.nama = baru; touch(dest); }
+  }
+  const dF = findDestinationByName(baru); // isi celah baris tujuan dari customer
+  if(dF){
+    if(dF.jarakKm==null && cust.jarakKm!=null) dF.jarakKm = cust.jarakKm;
+    if(dF.bbmLiter==null && cust.bbmLiter!=null) dF.bbmLiter = cust.bbmLiter;
+    if(!dF.mapsLink && cust.mapsLink) dF.mapsLink = cust.mapsLink;
+    touch(dF);
+  }
+  return { trip };
+}
+function openHubungTujuanModal(){
+  ensureCustomersArray();
+  if(!state.customersInternal.length){ showToast('Data Customer masih kosong. Sinkron dari Logistik dulu.', true); return; }
+  const YAKIN = 0.8;
+  const daftar = hubTujuanBelumTerhubung().map(d=>{
+    const nilai = state.customersInternal.map(c=>({ c, sk: hubSkor(d.nama, c.nama) })).filter(x=>x.sk>=0.4).sort((a,b)=>b.sk-a.sk).slice(0,5);
+    const k = namaKey(d.nama);
+    const nTrip = state.usage.filter(u=> namaKey(u.tujuan)===k || (Array.isArray(u.tujuanTambahan) && u.tujuanTambahan.some(t=>namaKey(t)===k))).length;
+    return { d, nilai, nTrip };
+  }).sort((a,b)=> ((b.nilai[0]&&b.nilai[0].sk)||0)-((a.nilai[0]&&a.nilai[0].sk)||0) || b.nTrip-a.nTrip);
+  if(!daftar.length){ showToast('Semua Data Tujuan sudah terhubung dengan customer.', false, '✅'); return; }
+  const pilih = new Map(); // id tujuan -> id customer
+  daftar.forEach(x=>{ if(x.nilai[0] && x.nilai[0].sk>=YAKIN) pilih.set(x.d.id, x.nilai[0].c.id); });
+  let q = '';
+  const semuaCust = state.customersInternal.slice().sort((a,b)=>a.nama.localeCompare(b.nama));
+  const body = `
+    <div class="hint" style="margin:0 0 10px;">Daftar <b>Data Tujuan lama</b> yang namanya belum sama dengan customer mana pun. Pilih customer yang dimaksud: baris tujuan diganti ke nama customer, dan riwayat perjalanan yang selesai ikut memakai nama itu. Customer tetap ada. Yang cocok sekali sudah dipilihkan otomatis; cek dulu sebelum menyimpan.</div>
+    <input type="text" id="in-hub-cari" data-no-uppercase="1" placeholder="Cari tujuan…" autocomplete="off" style="margin-bottom:8px;">
+    <div id="hub-ringkas" style="font-size:12.5px;color:var(--muted);margin-bottom:6px;"></div>
+    <div id="hub-daftar" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>`;
+  const ringkas = ()=>{ const el=document.getElementById('hub-ringkas'); if(el) el.textContent = pilih.size+' dari '+daftar.length+' tujuan akan dihubungkan.'; };
+  const gambar = ()=>{
+    const el = document.getElementById('hub-daftar'); if(!el) return;
+    const kata = q.trim().toLowerCase();
+    const tampil = daftar.filter(x=>!kata || x.d.nama.toLowerCase().includes(kata)).slice(0,150);
+    el.innerHTML = tampil.length ? tampil.map(x=>{
+      const dipakai = new Set(x.nilai.map(n=>n.c.id));
+      const opsiSaran = x.nilai.map(n=>`<option value="${escapeHtml(n.c.id)}">${escapeHtml(n.c.nama)} (${Math.round(n.sk*100)}%)</option>`).join('');
+      const opsiLain = semuaCust.filter(c=>!dipakai.has(c.id)).map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.nama)}</option>`).join('');
+      return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;">
+        <div style="font-size:13.5px;font-weight:600;">${escapeHtml(x.d.nama)}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">${x.nTrip} perjalanan memakai nama ini${x.d.jarakKm!=null?' · '+x.d.jarakKm+' km':''}</div>
+        <select data-hub="${escapeHtml(x.d.id)}" style="width:100%;min-height:40px;"><option value="">— lewati —</option>${opsiSaran?'<optgroup label="Saran">'+opsiSaran+'</optgroup>':''}<optgroup label="Semua customer">${opsiLain}</optgroup></select></div>`;
+    }).join('') : '<div class="hint" style="margin:0;">Tidak ada tujuan yang cocok dengan pencarian.</div>';
+    el.querySelectorAll('select[data-hub]').forEach(sel=>{
+      sel.value = pilih.get(sel.dataset.hub) || '';
+      sel.onchange = ()=>{ if(sel.value) pilih.set(sel.dataset.hub, sel.value); else pilih.delete(sel.dataset.hub); ringkas(); };
+    });
+    ringkas();
+  };
+  openModal({
+    title: 'Hubungkan Data Tujuan ke Customer',
+    saveLabel: 'Hubungkan',
+    body,
+    onSave: ()=>{
+      if(!pilih.size){ showToast('Belum ada tujuan yang dipilih untuk dihubungkan.', true); return false; }
+      if(!confirm('Hubungkan '+pilih.size+' tujuan ke customer yang dipilih?\n\nNama tujuan dan riwayat perjalanan yang selesai akan diganti ke nama customer. Tidak bisa dibatalkan otomatis.')) return false;
+      let n = 0, trip = 0;
+      pilih.forEach((custId, destId)=>{
+        const d = state.destinations.find(x=>x.id===destId), c = state.customersInternal.find(x=>x.id===custId);
+        if(!d || !c) return;
+        const r = custHubungkanTujuan(d, c); n++; trip += r.trip;
+      });
+      logActivity('customer', 'Hubungkan Data Tujuan ke customer', n+' tujuan dihubungkan, '+trip+' perjalanan diperbarui');
+      saveData();
+      showToast(n+' tujuan dihubungkan · '+trip+' perjalanan diperbarui.', false, '🔗');
+      renderCustomers();
+      return true;
+    }
+  });
+  document.getElementById('in-hub-cari').addEventListener('input', e=>{ q = e.target.value; gambar(); });
+  gambar();
+}
 // v3.340.0 -- GABUNGKAN customer secara manual: baris `sumber` dilebur ke baris `tujuan` (yang dipertahankan).
 // Nilai di `tujuan` tidak ditimpa; hanya yang kosong diisi dari `sumber`. Nama lama disimpan sebagai alias
 // supaya sinkron Logistik tidak membuatnya muncul lagi. Opsional: ikut menyatukan Data Tujuan + riwayat perjalanan.
@@ -13031,39 +13161,111 @@ function custLakukanGabung(sumber, tujuan, ikutRiwayat){
   saveData();
   return { trip };
 }
+// v3.355.0 -- GABUNGKAN customer KE BARIS DATA TUJUAN. Customer `sumber` dilebur ke baris Data Tujuan `dest`
+// (yang dipertahankan). Celah dest (jarak/BBM/Maps) diisi dari customer; nama lama jadi alias di dest supaya
+// sinkron Logistik tidak membuat customer itu muncul lagi; riwayat perjalanan/booking selesai (opsional) memakai nama dest.
+function custPratinjauGabungKeTujuan(sumber, dest){
+  const k = namaKey(sumber.nama), sama = t=> namaKey(t)===k;
+  let trip = 0, aktif = 0, booking = 0;
+  state.usage.forEach(u=>{
+    const kena = sama(u.tujuan) || (Array.isArray(u.tujuanTambahan) && u.tujuanTambahan.some(sama)) || (Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.some(c=>sama(c.nama)));
+    if(!kena) return; if(u.status==='digunakan') aktif++; else trip++;
+  });
+  state.bookings.forEach(b=>{ if(sama(b.tujuan)) booking++; });
+  const mengisi = [];
+  if(dest.jarakKm==null && sumber.jarakKm!=null) mengisi.push('jarak');
+  if(dest.bbmLiter==null && sumber.bbmLiter!=null) mengisi.push('perkiraan BBM');
+  if(!dest.mapsLink && sumber.mapsLink) mengisi.push('Link Maps');
+  const bentrok = [];
+  if(dest.jarakKm!=null && sumber.jarakKm!=null && Number(dest.jarakKm)!==Number(sumber.jarakKm)) bentrok.push('jarak');
+  if(dest.bbmLiter!=null && sumber.bbmLiter!=null && Number(dest.bbmLiter)!==Number(sumber.bbmLiter)) bentrok.push('perkiraan BBM');
+  return { trip, aktif, booking, mengisi, bentrok, destSumber: findDestinationByName(sumber.nama) };
+}
+function custLakukanGabungKeTujuan(sumber, dest, ikutRiwayat){
+  const lama = sumber.nama, baru = dest.nama;
+  if(dest.jarakKm==null && sumber.jarakKm!=null) dest.jarakKm = sumber.jarakKm;
+  if(dest.bbmLiter==null && sumber.bbmLiter!=null) dest.bbmLiter = sumber.bbmLiter;
+  if(!dest.mapsLink && sumber.mapsLink) dest.mapsLink = sumber.mapsLink;
+  dest.alias = Array.from(new Set([...(dest.alias||[]), ...(sumber.alias||[]), custNorm(lama), String(sumber.id).startsWith('lg:') ? sumber.id : null].filter(Boolean)));
+  touch(dest);
+  state.customersInternal = state.customersInternal.filter(c=> c.id!==sumber.id);
+  markDeleted('customersInternal', sumber.id);
+  let trip = 0;
+  if(ikutRiwayat && namaKey(lama)!==namaKey(baru)){
+    const sama = t=> namaKey(t)===namaKey(lama);
+    state.usage.forEach(u=>{
+      if(u.status==='digunakan') return; // perjalanan yang sedang berjalan tidak disentuh
+      let ubah = false;
+      if(sama(u.tujuan)){ u.tujuan = baru; ubah = true; }
+      if(Array.isArray(u.tujuanTambahan) && u.tujuanTambahan.some(sama)){ u.tujuanTambahan = u.tujuanTambahan.map(t=> sama(t) ? baru : t); ubah = true; }
+      if(Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.some(c=>sama(c.nama))){ u.pengirimanCustomers.forEach(c=>{ if(sama(c.nama)) c.nama = baru; }); ubah = true; }
+      if(ubah){ touch(u); trip++; }
+    });
+    state.bookings.forEach(b=>{ if(sama(b.tujuan)){ b.tujuan = baru; touch(b); } });
+    // baris Data Tujuan yang bernama sama dengan customer lama ikut dilebur ke dest
+    const dS = findDestinationByName(lama);
+    if(dS && dS!==dest){
+      if(dest.jarakKm==null && dS.jarakKm!=null) dest.jarakKm = dS.jarakKm;
+      if(dest.bbmLiter==null && dS.bbmLiter!=null) dest.bbmLiter = dS.bbmLiter;
+      if(!dest.mapsLink && dS.mapsLink) dest.mapsLink = dS.mapsLink;
+      touch(dest);
+      state.destinations = state.destinations.filter(d=> d!==dS);
+      markDeleted('destinations', dS.id);
+      markDestinationNameDeleted(lama);
+    }
+  }
+  logActivity('customer', 'Gabungkan customer ke Data Tujuan', lama+' → '+baru+(ikutRiwayat ? ' ('+trip+' perjalanan ikut diperbarui)' : ' (riwayat tidak diubah)'));
+  saveData();
+  return { trip };
+}
 function openGabungCustomerModal(srcId){
   ensureCustomersArray();
   const sumber = state.customersInternal.find(x=>x.id===srcId);
   if(!sumber) return;
-  let pilihId = null, q = '';
+  let pilihId = null, q = ''; // pilihId: 'c:<id customer>' atau 't:<id Data Tujuan>' (v3.355.0)
   const body = `
-    <div class="hint" style="margin:0 0 10px;">Gabungkan <b>${escapeHtml(sumber.nama)}</b> ke customer lain yang sebenarnya sama. Customer yang kamu pilih di bawah <b>dipertahankan</b>; <b>${escapeHtml(sumber.nama)}</b> dihapus dari daftar.</div>
-    <div class="field"><label>Pertahankan customer</label>
-      <input type="text" id="in-gab-cari" data-no-uppercase="1" placeholder="Cari nama customer…" autocomplete="off">
-      <div id="gab-daftar" style="max-height:200px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+    <div class="hint" style="margin:0 0 10px;">Gabungkan <b>${escapeHtml(sumber.nama)}</b> ke customer atau baris Data Tujuan yang sebenarnya sama. Yang kamu pilih di bawah <b>dipertahankan</b>; <b>${escapeHtml(sumber.nama)}</b> dihapus dari daftar customer.</div>
+    <div class="field"><label>Pertahankan</label>
+      <input type="text" id="in-gab-cari" data-no-uppercase="1" placeholder="Cari customer atau tujuan…" autocomplete="off">
+      <div id="gab-daftar" style="max-height:240px;overflow-y:auto;margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
     </div>
     <div id="gab-info" style="font-size:13px;line-height:1.55;"></div>
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:12px;cursor:pointer;"><input type="checkbox" id="in-gab-riwayat" checked style="margin-top:3px;"> <span>Ikut menyatukan <b>Data Tujuan</b> dan <b>riwayat perjalanan</b> yang memakai nama lama, supaya rata-rata jarak, BBM, dan durasi tidak terbelah.</span></label>
     <div class="hint" style="margin-top:6px;">Perjalanan yang sedang berjalan tidak diubah. Penggabungan tidak bisa dibatalkan otomatis.</div>`;
+  const cariTarget = ()=>{
+    if(!pilihId) return null;
+    const id = pilihId.slice(2);
+    return pilihId[0]==='t' ? { jenis:'t', obj: state.destinations.find(x=>x.id===id) } : { jenis:'c', obj: state.customersInternal.find(x=>x.id===id) };
+  };
   const gambarDaftar = ()=>{
     const el = document.getElementById('gab-daftar'); if(!el) return;
     const kata = q.trim().toLowerCase();
-    const calon = state.customersInternal.filter(c=> c.id!==srcId && (!kata || (c.nama+' '+(c.kota||'')).toLowerCase().includes(kata)))
+    const calonC = state.customersInternal.filter(c=> c.id!==srcId && (!kata || (c.nama+' '+(c.kota||'')).toLowerCase().includes(kata)))
       .sort((a,b)=> (b.logistikAktif!==false)-(a.logistikAktif!==false) || a.nama.localeCompare(b.nama)).slice(0, 30);
-    el.innerHTML = calon.length ? calon.map(c=>`<button type="button" data-t="${escapeHtml(c.id)}" aria-pressed="${c.id===pilihId}" class="btn btn-ghost" style="justify-content:flex-start;text-align:left;min-height:44px;height:auto;padding:8px 12px;${c.id===pilihId?'border:2px solid var(--blue);font-weight:700;':''}"><span>${c.id===pilihId?'✓ ':''}${escapeHtml(c.nama)}<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:400;">${escapeHtml([c.kota, c.logistikAktif===false?'tidak lagi di Logistik':'aktif di Logistik'].filter(Boolean).join(' · '))}</span></span></button>`).join('')
-      : '<div class="hint" style="margin:0;">Tidak ada customer yang cocok.</div>';
+    // Data Tujuan yang namanya sudah sama dengan sebuah customer tidak ditampilkan lagi (pilih customernya)
+    const namaCust = new Set(state.customersInternal.map(c=>custNorm(c.nama)));
+    const calonT = (state.destinations||[]).filter(d=> d && d.nama && !namaCust.has(custNorm(d.nama)) && namaKey(d.nama)!==namaKey(sumber.nama) && (!kata || d.nama.toLowerCase().includes(kata)))
+      .sort((a,b)=> a.nama.localeCompare(b.nama)).slice(0, 30);
+    const tombol = (key, nama, sub)=>`<button type="button" data-t="${escapeHtml(key)}" aria-pressed="${key===pilihId}" class="btn btn-ghost" style="justify-content:flex-start;text-align:left;min-height:44px;height:auto;padding:8px 12px;${key===pilihId?'border:2px solid var(--blue);font-weight:700;':''}"><span>${key===pilihId?'✓ ':''}${escapeHtml(nama)}<span style="display:block;font-size:11.5px;color:var(--muted);font-weight:400;">${escapeHtml(sub)}</span></span></button>`;
+    const judul = t=>`<div style="font-size:11.5px;font-weight:700;color:var(--muted);margin:4px 2px 0;">${t}</div>`;
+    let h = '';
+    if(calonC.length) h += judul('CUSTOMER') + calonC.map(c=> tombol('c:'+c.id, c.nama, [c.kota, c.logistikAktif===false?'tidak lagi di Logistik':'aktif di Logistik'].filter(Boolean).join(' · '))).join('');
+    if(calonT.length) h += judul('DATA TUJUAN') + calonT.map(d=> tombol('t:'+d.id, d.nama, 'Baris Data Tujuan' + (d.jarakKm!=null ? ' · '+d.jarakKm+' km' : ''))).join('');
+    el.innerHTML = h || '<div class="hint" style="margin:0;">Tidak ada customer atau tujuan yang cocok.</div>';
     el.querySelectorAll('[data-t]').forEach(b=> b.onclick = ()=>{ pilihId = b.dataset.t; gambarDaftar(); gambarInfo(); });
   };
   const gambarInfo = ()=>{
     const el = document.getElementById('gab-info'); if(!el) return;
-    const tujuan = state.customersInternal.find(x=>x.id===pilihId);
-    if(!tujuan){ el.innerHTML = ''; return; }
-    const r = custPratinjauGabung(sumber, tujuan);
+    const tg = cariTarget();
+    if(!tg || !tg.obj){ el.innerHTML = ''; return; }
+    const tujuan = tg.obj;
+    const r = tg.jenis==='t' ? custPratinjauGabungKeTujuan(sumber, tujuan) : custPratinjauGabung(sumber, tujuan);
     const baris = [];
-    baris.push(`<b>${escapeHtml(sumber.nama)}</b> → <b>${escapeHtml(tujuan.nama)}</b>`);
+    baris.push(`<b>${escapeHtml(sumber.nama)}</b> → <b>${escapeHtml(tujuan.nama)}</b>${tg.jenis==='t'?' <span style="color:var(--muted);">(Data Tujuan)</span>':''}`);
     baris.push(r.mengisi.length ? 'Akan mengisi yang kosong: '+r.mengisi.join(', ')+'.' : 'Tidak ada data kosong yang perlu diisi.');
     if(r.bentrok.length) baris.push('<span style="color:var(--warn,#a16207);">⚠ Nilai berbeda untuk '+r.bentrok.join(', ')+': yang dipakai nilai milik <b>'+escapeHtml(tujuan.nama)+'</b>.</span>');
     baris.push(`${r.trip} perjalanan selesai dan ${r.booking} booking memakai nama lama${r.aktif?` (${r.aktif} perjalanan masih berjalan, tidak diubah)`:''}.`);
+    if(tg.jenis==='t') baris.push('Customer ini tidak akan muncul lagi di Data Customer walau Logistik masih memuatnya.');
     el.innerHTML = '<div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;">'+baris.join('<br>')+'</div>';
   };
   openModal({
@@ -13071,11 +13273,12 @@ function openGabungCustomerModal(srcId){
     saveLabel: 'Gabungkan',
     body,
     onSave: ()=>{
-      const tujuan = state.customersInternal.find(x=>x.id===pilihId);
-      if(!tujuan){ showToast('Pilih customer yang dipertahankan dulu.', true); return false; }
-      if(!confirm('Gabungkan "'+sumber.nama+'" ke "'+tujuan.nama+'"?\n\n"'+sumber.nama+'" akan dihapus dari daftar customer.')) return false;
+      const tg = cariTarget();
+      if(!tg || !tg.obj){ showToast('Pilih customer atau tujuan yang dipertahankan dulu.', true); return false; }
+      const tujuan = tg.obj;
+      if(!confirm('Gabungkan "'+sumber.nama+'" ke "'+tujuan.nama+'"'+(tg.jenis==='t'?' (Data Tujuan)':'')+'?\n\n"'+sumber.nama+'" akan dihapus dari daftar customer.')) return false;
       const ikut = document.getElementById('in-gab-riwayat').checked;
-      const hasil = custLakukanGabung(sumber, tujuan, ikut);
+      const hasil = tg.jenis==='t' ? custLakukanGabungKeTujuan(sumber, tujuan, ikut) : custLakukanGabung(sumber, tujuan, ikut);
       showToast('Digabungkan ke '+tujuan.nama+(ikut ? ' · '+hasil.trip+' perjalanan diperbarui.' : '.'));
       renderCustomers();
       return true;
@@ -15229,6 +15432,7 @@ function renderUsage(){
             </div>
           </div>`;
         })()}
+        ${fleetopsCustTripHtml(u)}
         <div><span class="k">Jenis Perjalanan</span> <span class="v">${u.jenisPenggunaan==='pribadi'?'Pribadi':'Pengiriman'}</span></div>
         <div><span class="k">Jarak</span> <span class="v">${r.jarakBadge}</span></div>
         <div><span class="k">Odo Awal</span> <span class="v">${r.odoAwalLabel}</span></div>
@@ -15610,7 +15814,7 @@ function markReturned(id){
       }
 
       u.status = 'selesai';
-      if(Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.some(c=>!c.diterimaAt)) fleetopsTripSelesai(u.id); // v3.331.0 -- customer yang belum ditekan Diterima -> otomatis diterima
+      if(Array.isArray(u.pengirimanCustomers) && u.pengirimanCustomers.some(c=>!c.diterimaAt && !c.kirim)) fleetopsTripSelesai(u.id); // v3.331.0 -- customer yang belum ditekan Diterima -> otomatis diterima
       u.tglKembali = today();
       u.jamKembali = jamKembali || null;
       u.bensinKembali = bensin === '' ? (u.bensinKembali ?? null) : Number(bensin);
@@ -17896,33 +18100,75 @@ async function fleetopsJalankanDiagnosa(btn, out){
 async function fleetopsKirimMulai(u, items){
   if(!items || !items.length) return;
   const drv = state.drivers.find(d=>d.id===u.driverId);
+  const cari = id => (u.pengirimanCustomers||[]).find(x=>x.fuId===id);
   try{
     const j = await fleetopsWorkerFetch('/logistik/kirim-mulai', { method:'POST', body: JSON.stringify({
       tripId: u.id, sopir: drv ? drv.nama : (u.driver||''), sopirUser: (drv && drv.telegramUsername) || '', mobil: carLabel(u.carId), chatId: (drv && drv.telegramChatId) || '', ids: items.map(i=>i.fuId)
     })});
-    { // v3.341.0 -- no. resi otomatis dari Logistik disimpan di tiap customer perjalanan (untuk ditampilkan; sumber kebenarannya tetap di Logistik)
-      let adaResi = false;
-      (j.hasil||[]).forEach(h=>{ if(h.ok && h.noResi){ const c = (u.pengirimanCustomers||[]).find(x=>x.fuId===h.id); if(c && c.noResi!==h.noResi){ c.noResi = h.noResi; adaResi = true; } } });
-      if(adaResi){ touch(u); saveData(); }
-    }
+    // v3.354.0 -- customer TIDAK PERNAH dibuang dari perjalanan: berhasil -> tanda gagal dihapus; ditolak/gagal -> ditandai (tetap tercatat & terlihat di Riwayat Perjalanan)
+    let ubah = false;
+    (j.hasil||[]).forEach(h=>{
+      const c = cari(h.id); if(!c) return;
+      if(h.ok){
+        if(h.noResi && c.noResi!==h.noResi){ c.noResi = h.noResi; ubah = true; }
+        if(c.kirim){ delete c.kirim; ubah = true; }
+      } else {
+        c.kirim = { status:'ditolak', alasan: String(h.alasan||'ditolak Logistik'), at: Date.now() }; ubah = true;
+      }
+    });
+    if(ubah){ touch(u); saveData(); }
     const ditolak = (j.hasil||[]).filter(h=>!h.ok);
-    if(ditolak.length){ // mis. sudah diterima / sudah dibawa trip lain -> lepas dari trip ini
-      u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ditolak.some(h=>h.id===c.fuId));
-      if(!u.pengirimanCustomers.length) u.pengirimanCustomers = null;
-      touch(u); saveData();
-      showToast(ditolak.length+' customer ditolak Logistik ('+ditolak.map(h=>h.alasan).join(', ')+').', true);
+    if(ditolak.length){
+      showToast(ditolak.length+' customer ditolak Logistik ('+ditolak.map(h=>h.alasan).join(', ')+'). Tetap tercatat di perjalanan ini, ditandai di Riwayat Perjalanan.', true);
     } else {
       const resiBaru = [...new Set((j.hasil||[]).map(h=>h.noResi).filter(Boolean))];
       showToast('Pengiriman customer dikirim ke Logistik.' + (resiBaru.length ? ' No. resi: ' + resiBaru.join(', ') : ''), false, '🚚');
     }
-  }catch(e){ // gagal total: jangan simpan tautan setengah jadi
+    try{ if(typeof currentRoute!=='undefined' && currentRoute==='usage') renderUsage(); }catch(_){}
+  }catch(e){ // gagal total: customer TETAP tercatat di perjalanan, ditandai "belum terkirim" lalu dikirim ulang otomatis
     const ids = new Set(items.map(i=>i.fuId));
-    u.pengirimanCustomers = (u.pengirimanCustomers||[]).filter(c=>!ids.has(c.fuId));
-    if(!u.pengirimanCustomers.length) u.pengirimanCustomers = null;
+    (u.pengirimanCustomers||[]).forEach(c=>{ if(ids.has(c.fuId)) c.kirim = { status:'gagal', alasan: String(e && e.message || 'tidak terhubung'), at: Date.now() }; });
     touch(u); saveData();
-    showToast('Gagal menghubungi Logistik ['+fleetopsTahapLabel(e)+']: '+e.message+' — buka Edit Perjalanan untuk memilih ulang.', true);
+    showToast('Perjalanan TERSIMPAN, tetapi belum terkirim ke Logistik ['+fleetopsTahapLabel(e)+']: '+e.message+'. Customer tetap tercatat; akan dikirim ulang otomatis atau ketuk "Kirim ulang" di detail perjalanan.', true);
+    try{ if(typeof currentRoute!=='undefined' && currentRoute==='usage') renderUsage(); }catch(_){}
   }
 }
+// v3.354.0 -- kirim ulang customer yang belum terkirim ke Logistik (manual dari detail perjalanan & otomatis berkala)
+let _kirimUlangJalan = false;
+async function fleetopsKirimUlang(u){
+  if(!u || u.status!=='digunakan') return false;
+  const items = (u.pengirimanCustomers||[]).filter(c=>c.kirim && c.kirim.status==='gagal');
+  if(!items.length) return false;
+  await fleetopsKirimMulai(u, items);
+  return true;
+}
+async function fleetopsKirimUlangSemua(){
+  if(_kirimUlangJalan) return; if(!isGhConnected() || !ghConfig.notifySecret) return;
+  _kirimUlangJalan = true;
+  try{ for(const u of (state.usage||[]).slice()){ await fleetopsKirimUlang(u); } }catch(e){} finally{ _kirimUlangJalan = false; }
+}
+setTimeout(()=>{ try{ fleetopsKirimUlangSemua(); }catch(e){} }, 20000);
+setInterval(()=>{ try{ fleetopsKirimUlangSemua(); }catch(e){} }, 300000);
+// ringkasan customer Logistik per perjalanan untuk detail Riwayat Perjalanan
+function fleetopsCustTripHtml(u){
+  const arr = Array.isArray(u && u.pengirimanCustomers) ? u.pengirimanCustomers : [];
+  if(!arr.length) return '';
+  const adaGagal = arr.some(c=>c.kirim && c.kirim.status==='gagal');
+  const baris = arr.map(c=>{
+    let tanda = c.diterimaAt ? ' <span style="color:var(--green,#15803d);">✅ diterima</span>' : '';
+    if(c.kirim && c.kirim.status==='gagal') tanda = ' <span style="color:var(--red);font-weight:600;">⚠️ belum terkirim ke Logistik</span>';
+    if(c.kirim && c.kirim.status==='ditolak') tanda = ' <span style="color:var(--red);font-weight:600;">⛔ ditolak Logistik: '+escapeHtml(c.kirim.alasan||'')+'</span>';
+    return '<div style="font-size:13px;line-height:1.5;">'+escapeHtml(c.nama||'-')+(c.noResi?' <span style="color:var(--muted);">('+escapeHtml(c.noResi)+')</span>':'')+tanda+'</div>';
+  }).join('');
+  return '<div style="grid-column:1 / -1;border-top:1px solid var(--line);padding-top:10px;"><span class="k">Customer Logistik ('+arr.length+')</span><div style="margin-top:2px;">'+baris+'</div>'
+    + (adaGagal && u.status==='digunakan' ? '<button type="button" class="btn btn-ghost btn-sm" data-kirim-ulang="'+u.id+'" style="margin-top:6px;">🔄 Kirim ulang ke Logistik</button>' : '') + '</div>';
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest && e.target.closest('[data-kirim-ulang]'); if(!b) return;
+  e.preventDefault(); b.disabled = true;
+  const u = state.usage.find(x=>x.id===b.dataset.kirimUlang);
+  fleetopsKirimUlang(u).then(()=>{ b.disabled = false; });
+});
 function fleetopsTripSelesai(tripId){ // cron Worker tetap jaring pengaman; ini hanya mempercepat
   if(!isGhConnected() || !ghConfig.notifySecret) return;
   setTimeout(()=>{ fleetopsWorkerFetch('/logistik/trip-selesai', {method:'POST', body: JSON.stringify({tripId})}).catch(()=>{}); }, 8000); // beri waktu saveData() ke GitHub
@@ -18013,8 +18259,9 @@ function wireKirimCustomer(editing, onChange){
       <div id="kcs-rows" style="flex:1;overflow-y:auto;min-height:120px;"></div>
       <button type="button" id="kcs-ok" style="margin-top:10px;height:48px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 15px inherit;cursor:pointer;">Selesai tanpa customer</button></div>`;
     document.body.appendChild(sheet);
-    sheet.onclick = e=>{ if(e.target===sheet) tutup(); };
-    document.getElementById('kcs-close').onclick = tutup;
+    const simpanTutup = ()=>{ dipilih = new Map(temp); tutup(); renderRow(); }; // v3.354.0 -- menutup lembar TIDAK membuang pilihan
+    sheet.onclick = e=>{ if(e.target===sheet) simpanTutup(); };
+    document.getElementById('kcs-close').onclick = simpanTutup;
     document.getElementById('kcs-q').oninput = ()=>{ if(data) renderList(); };
     document.getElementById('kcs-ok').onclick = ()=>{ dipilih = new Map(temp); tutup(); renderRow(); };
     if(data){ renderList(); if(Date.now()-dataAt > 60000) segarkan().then(()=>renderList()); } else muat();
@@ -18030,7 +18277,15 @@ function wireKirimCustomer(editing, onChange){
       .then(()=>{ segar = false; });
   }
   renderRow();
-  segarkan();
+  // v3.354.0 -- order yang SUDAH diambil sopir ini lewat tombol Ambil (Telegram) otomatis terpilih di perjalanan BARU, supaya tidak ada yang terlewat dicatat
+  const autoAmbil = ()=>{
+    if(editing) return; const saya = sopirForm(); if(!saya || !Array.isArray(data)) return;
+    const baru = data.filter(x=> x.ambil && x.ambil.oleh && String(x.ambil.oleh).trim().toLowerCase()===saya && !dipilih.has(x.id) && !sudah.some(c=>c.fuId===x.id));
+    if(!baru.length) return;
+    baru.forEach(x=> dipilih.set(x.id, {fuId:x.id, nama:x.nama, dropship:x.dropship||'', qtyTeks:x.qtyTeks||'', tujuan:x.tujuan||''}));
+    renderRow(); showToast(baru.length+' order yang Anda ambil lewat Telegram otomatis dipilih. Hapus dengan ✕ bila tidak ikut.', false, '🙋');
+  };
+  segarkan().then(autoAmbil);
   return {
     get: ()=>[...dipilih.values()],
     // antrian Logistik yang belum dipilih di perjalanan ini (sudah ada di perjalanan -> tidak disarankan lagi)
@@ -18284,7 +18539,11 @@ function openUsageModal(editId, presetCarId){
       toggleFieldError('f-car', !carId); if(!carId) valid=false;
       toggleFieldError('f-driver', !driverId || driverId==='__new__'); if(!driverId || driverId==='__new__') valid=false;
       toggleFieldError('f-tujuan', !tujuan); if(!tujuan){ valid=false; const acc=document.getElementById('tujuan-acc'); if(acc) acc.open=true; }
-      if(!valid) return false;
+      if(!valid){ // v3.354.0 -- jangan diam: sebutkan yang kurang
+        const kurang = []; if(!carId) kurang.push('mobil'); if(!driverId || driverId==='__new__') kurang.push('sopir'); if(!tujuan) kurang.push('tujuan (atau pilih customer)');
+        showToast('Perjalanan BELUM disimpan — lengkapi: '+kurang.join(', ')+'.', true);
+        return false;
+      }
 
       if(editing){
         const before = {...editing}; // salinan dangkal SEBELUM ditimpa -- utk audit trail di bawah
@@ -18347,6 +18606,8 @@ function openUsageModal(editId, presetCarId){
           ensureDestinationFromTujuan(tujuan, mapsLink);
         }
         saveData();
+        // v3.354.0 -- pastikan benar-benar tertulis di penyimpanan perangkat
+        try{ if((localStorage.getItem(STORAGE_KEY)||'').indexOf(usageBaru.id) < 0) showToast('Peringatan: perjalanan belum terbaca di penyimpanan perangkat. Unduh backup lalu simpan ulang.', true); }catch(e){}
         if(kirimPilih.length) fleetopsKirimMulai(usageBaru, kirimPilih); // v3.331.0 -- fire-and-forget, tidak menahan modal
         logActivity('penggunaan', 'Catat penggunaan mobil', `${carLabel(carId)} — ${tujuan}`);
         showToast('Penggunaan mobil dicatat.', false, '✅');
@@ -24555,6 +24816,34 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.356.0',
+    date: '10 Des 2026',
+    notes: [
+      '🔗 Menu Data Customer punya tombol baru "Hubungkan Data Tujuan". Data Tujuan lama yang namanya belum sama dengan customer ditampilkan lengkap dengan saran customer yang paling mirip.',
+      '📍 Setelah dihubungkan, nama tujuan dan riwayat perjalanan yang selesai ikut memakai nama customer, jadi jarak, BBM, dan durasi menyatu. Customer tetap ada dan perjalanan yang sedang berjalan tidak diubah.'
+    ]
+  },
+  {
+    v: '3.355.0',
+    date: '10 Des 2026',
+    notes: [
+      '🔗 Tombol Gabungkan di Data Customer sekarang bisa menggabungkan customer ke baris Data Tujuan. Pilih salah satu baris di bagian "Data Tujuan" pada daftar pilihan.',
+      '📍 Jarak, BBM, dan Link Maps yang masih kosong di baris tujuan diisi dari customer. Riwayat perjalanan ikut memakai nama tujuan, dan customer itu tidak muncul lagi walau Logistik masih memuatnya.'
+    ]
+  },
+  {
+    v: '3.354.0',
+    date: '10 Des 2026',
+    notes: [
+      '🧾 Perjalanan dengan customer Logistik kini TIDAK ada yang terlewat: customer tidak lagi dibuang dari perjalanan saat Logistik gagal dihubungi atau menolak. Perjalanan tetap tersimpan, customer ditandai \"⚠️ belum terkirim\" atau \"⛔ ditolak Logistik\" beserta alasannya.',
+      '🔄 Customer yang belum terkirim dikirim ulang OTOMATIS (tiap 5 menit selama perjalanan masih berjalan), atau manual lewat tombol \"Kirim ulang ke Logistik\" di detail perjalanan.',
+      '📋 Detail Riwayat Perjalanan sekarang menampilkan daftar customer Logistik, no. resi, dan status (diterima / belum terkirim / ditolak).',
+      '🙋 Order yang sudah Anda ambil lewat tombol Ambil di Telegram otomatis terpilih saat Catat Perjalanan baru. Menutup lembar \"Pilih customer\" juga tidak lagi membuang pilihan.',
+      '⚠️ Simpan yang gagal tidak lagi diam: aplikasi menyebut data apa yang kurang, dan memeriksa bahwa perjalanan benar-benar tertulis di penyimpanan perangkat.',
+      '🔧 Hanya index.html + sw.js yang diubah. Worker FleetOps TIDAK perlu diupload ulang.',
+    ]
+  },
   {
     v: '3.353.0',
     date: '10 Des 2026',
