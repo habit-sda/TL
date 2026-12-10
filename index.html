@@ -2299,6 +2299,235 @@
 </style>
 </head>
 <body>
+<style id="login-gate-css">
+/* Variabel warna disalin dari Rincian Pemesanan supaya tampilan login SAMA PERSIS, apa pun tema FleetOps. */
+#login-gate{--ink:#1a1a1a;--ink-soft:#5f6368;--line:#d3d6db;--card:#ffffff;--primary-green:#2F6FED;--danger-red:#C4302B;--ok-green:#1F8A5A;--bg:#ffffff;font-family:inherit}
+html[data-theme="dark"] #login-gate{--ink:#eef1f3;--ink-soft:#a7b0b8;--line:#2d3338;--card:#1c2125;--primary-green:#5B8DF6;--danger-red:#F0716C;--ok-green:#4FCE8F;--bg:#0e1113}
+
+html.login-pending body > *:not(#login-gate){display:none !important}
+#login-gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#f4f6f8);color:var(--ink,#1c2430);font-family:inherit}
+#login-gate[hidden]{display:none !important}
+#login-gate .lg-card{width:100%;max-width:380px;background:var(--card,#fff);border:1px solid var(--line,#dfe4ea);border-radius:16px;padding:22px 20px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+#login-gate h1{font-size:20px;margin:0 0 4px}
+#login-gate .lg-sub{font-size:12.5px;color:var(--ink-soft,#5d6b7b);margin:0 0 16px}
+#login-gate label{display:block;font-size:12px;font-weight:700;color:var(--ink-soft,#5d6b7b);margin:12px 0 5px}
+#login-gate input{width:100%;box-sizing:border-box;height:46px;border:1px solid var(--line,#dfe4ea);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card,#fff);color:var(--ink,#1c2430)}
+#login-gate input:focus{outline:2px solid var(--primary-green,#1a73e8);outline-offset:0}
+#login-gate button{width:100%;height:46px;border:0;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px}
+#login-gate .lg-btn-go{background:var(--primary-green,#2F6FED);color:#fff}
+#lg-ts{display:flex;justify-content:center;margin:12px 0 2px;min-height:65px}
+#lg-ts[hidden]{display:none}
+#login-gate button:disabled{opacity:.55;cursor:default}
+#login-gate .lg-status{min-height:18px;font-size:12.5px;margin-top:12px;color:var(--ink-soft,#5d6b7b)}
+#login-gate .lg-status.err{color:var(--danger-red,#d93025)}
+#login-gate .lg-status.ok{color:var(--ok-green,#1F8A5A)}
+#login-gate .lg-card{max-width:400px!important;padding:28px 24px 20px!important;border-radius:20px!important}
+#login-gate .lg-brand{text-align:center;margin-bottom:6px}
+#login-gate .lg-logo{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto 10px}
+#login-gate .lg-brand h1{font-size:19px;line-height:1.3;margin:0;font-weight:800;color:var(--ink,#1c2430)}
+#login-gate .lg-sys{display:block;font-size:12px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-soft,#5d6b7b);margin-top:3px;padding-left:.32em}
+#login-gate .lg-tagline{margin:4px 0 0;font-size:13px;color:var(--primary-green,#0f6e56);font-weight:600}
+#login-gate .lg-sub{text-align:center;margin:12px 0 6px!important}
+#login-gate .lg-field{position:relative}
+#login-gate .lg-field input{padding-left:42px}
+#login-gate .lg-field .lg-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:19px;height:19px;color:var(--ink-soft,#5d6b7b);pointer-events:none}
+#login-gate #lg-kode{padding-right:48px}
+#login-gate .lg-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px!important;height:38px!important;margin:0!important;border-radius:8px;background:transparent!important;color:var(--ink-soft,#5d6b7b);display:grid;place-items:center;padding:0}
+#login-gate .lg-eye svg{width:20px;height:20px}
+#login-gate .lg-eye[aria-pressed="false"] .lg-eye-x{display:none}
+#login-gate .lg-btn-go{height:48px!important;margin-top:14px!important;border-radius:12px!important;font-size:15.5px!important}
+#login-gate .lg-help{margin:12px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink-soft,#5d6b7b);text-align:center}
+#login-gate .lg-status{text-align:center}
+#login-gate .lg-status:empty{min-height:0;margin-top:4px}
+#lg-ts{margin:14px 0 0}
+/* v2.94.36 -- layar masuk gaya sederhana: tanpa kartu, hanya logo, kolom & tombol bulat penuh */
+#login-gate{background:var(--card,#fff)!important}
+#login-gate .lg-card{max-width:360px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 4px!important}
+#login-gate .lg-brand{margin:0 0 22px!important}
+#login-gate .lg-logo{width:64px!important;height:64px!important;margin:0 auto!important}
+#login-gate .lg-brand h1.lg-judul{margin:14px 0 0!important;font-size:17px!important;font-weight:600!important;line-height:1.3;color:var(--ink,#1c2430)}
+#login-gate .lg-sub{margin:0 0 10px!important;font-size:13px}
+#login-gate .lg-sub:empty{display:none}
+#login-gate .lg-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0!important}
+#login-gate .lg-field{margin-top:12px}
+#login-gate .lg-field input{height:54px!important;border-radius:16px!important;padding-left:18px!important;font-size:16px!important;border-color:var(--line,#d6dbe1)!important}
+#login-gate #lg-kode{padding-right:52px!important}
+#login-gate .lg-eye{right:8px!important}
+#login-gate .lg-btn-go{height:50px!important;border-radius:999px!important;margin-top:16px!important;font-size:16px!important}
+#login-gate .lg-foot{border-top:0!important;margin-top:18px!important;padding-top:0!important}
+html[data-theme="dark"] #login-gate{background:var(--bg,#0e1113)!important}
+#login-gate .lg-lupa{display:block;width:auto!important;height:auto!important;margin:14px auto 0!important;padding:6px 10px!important;background:none!important;color:var(--ink,#1c2430)!important;font-size:14px!important;font-weight:600!important;border-radius:8px}
+#login-gate .lg-lupa:hover{text-decoration:underline}
+#login-gate .lg-lupa-info{margin-top:12px;padding:14px 16px;border-radius:16px;background:rgba(47,111,237,.08);text-align:center}
+#login-gate .lg-lupa-info[hidden]{display:none}
+#login-gate .lg-lupa-info p{margin:0;font-size:13px;line-height:1.5;color:var(--ink,#1c2430)}
+#login-gate .lg-lupa-tg{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 20px;border-radius:999px;border:1px solid var(--primary-green,#0f6e56);color:var(--primary-green,#0f6e56);font-size:14px;font-weight:700;text-decoration:none}
+#login-gate .lg-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#dfe4ea);text-align:center;font-size:11.5px;color:var(--ink-soft,#5d6b7b)}
+/* v2.94.41 -- versi dipindah ke luar kartu; PC (>=768px) diberi bingkai Ref B: garis tepi tipis tanpa bayangan. HP tetap polos. */
+#login-gate{flex-direction:column}
+#login-gate .lg-foot{width:100%;max-width:360px;border-top:0!important;margin-top:14px!important;padding-top:0!important}
+@media (min-width:768px){
+  #login-gate{background:#fafafa!important}
+  #login-gate .lg-card{max-width:400px!important;background:var(--card,#fff)!important;border:1px solid #dadce0!important;border-radius:16px!important;box-shadow:none!important;padding:36px 32px 26px!important}
+  html[data-theme="dark"] #login-gate{background:var(--bg,#0e1113)!important}
+  html[data-theme="dark"] #login-gate .lg-card{background:var(--card,#171b1f)!important;border-color:var(--line,#2a3138)!important}
+}
+</style>
+<div id="login-gate" hidden>
+  <div class="lg-card" role="dialog" aria-label="Masuk">
+    <div class="lg-brand">
+      <img src="icons/icon-512-maskable.png" alt="FleetOps" class="lg-logo" width="64" height="64" style="border-radius:50%">
+      <h1 class="lg-judul">Login to FleetOps</h1>
+    </div>
+    <p class="lg-sub" id="lg-sub"></p>
+    <div id="lg-form">
+      <label for="lg-id" class="lg-sr">ID Telegram</label>
+      <div class="lg-field">
+        <input id="lg-id" type="text" inputmode="numeric" autocomplete="off" placeholder="ID Telegram">
+      </div>
+      <label for="lg-kode" class="lg-sr">PIN</label>
+      <div class="lg-field">
+        <input id="lg-kode" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+        <button type="button" id="lg-lihat" class="lg-eye" aria-label="Tampilkan PIN" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path class="lg-eye-x" d="M4 4l16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="lg-ts" hidden></div>
+      <button type="button" id="lg-go" class="lg-btn-go">Masuk</button>
+      <button type="button" id="lg-lupa" class="lg-lupa">Lupa PIN?</button>
+      <div id="lg-lupa-info" class="lg-lupa-info" hidden>
+        <p>Petunjuk atur ulang PIN telah dikirim ke Telegram Anda.</p>
+      </div>
+    </div>
+    <div class="lg-status" id="lg-status" aria-live="polite"></div>
+  </div>
+  <div class="lg-foot">FleetOps &middot; versi <span id="lg-ver"></span></div>
+</div>
+<script>
+/* v3.347.0 -- LOGIN ID Telegram + PIN (sesi 20 jam), disalin dari Rincian Pemesanan. Ditaruh PALING AWAL di <body> supaya
+   fetch ke Worker langsung dibungkus (sisipkan token sesi) sebelum kode aplikasi mana pun berjalan. */
+(function(){
+  var WORKER = "https://jolly-shadow-f607.officialhalawa.workers.dev"; /* samakan dgn DEFAULT_GH_WORKER_URL */
+  var K_ID="fleetops_telegram_sender_id", K_DEV="fleetops_device_id", K_TOK="fleetops_session_token", K_EXP="fleetops_session_exp", K_ADM="fleetops_session_admin";
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||""; if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} return ""; }
+  function deviceId(){
+    var d=ls(K_DEV);
+    if(!/^[A-Za-z0-9_-]{16,64}$/.test(d)){
+      var a=new Uint8Array(24); (window.crypto||window.msCrypto).getRandomValues(a);
+      d=""; for(var i=0;i<a.length;i++) d+=("0"+a[i].toString(16)).slice(-2);
+      ls(K_DEV,d);
+    }
+    return d;
+  }
+  function valid(){ return !!ls(K_TOK) && Number(ls(K_EXP))>Date.now(); }
+  var root=document.documentElement, gate=document.getElementById("login-gate");
+  var elId=document.getElementById("lg-id"), elKode=document.getElementById("lg-kode"), elGo=document.getElementById("lg-go"), elSt=document.getElementById("lg-status"), elForm=document.getElementById("lg-form"), elSub=document.getElementById("lg-sub");
+  var tg=window.Telegram&&window.Telegram.WebApp, initData=(tg&&tg.initData)||"";
+  function status(t,c){ elSt.textContent=t||""; elSt.className="lg-status"+(c?" "+c:""); }
+  var _fetch=window.fetch.bind(window);
+  function post(path,body){
+    body.deviceId=deviceId();
+    return _fetch(WORKER+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ d._status=r.status; return d; }); });
+  }
+  function simpan(d){ ls(K_TOK,d.token); ls(K_EXP,String(d.exp)); if(d.id) ls(K_ID,String(d.id)); ls(K_ADM, d.admin ? "1" : "0"); }
+  window.__fleetopsIsAdmin=function(){ return ls(K_ADM)==="1" && valid(); };
+  window.__fleetopsSessionValid=valid;
+  /* Semua permintaan ke Worker (selain /auth): tanpa sesi dijawab 401 lokal; dengan sesi, header token & perangkat disisipkan otomatis. */
+  window.fetch=function(input,init){
+    var u=typeof input==="string"?input:((input&&input.url)||"");
+    if(u.indexOf(WORKER)!==0||u.indexOf(WORKER+"/auth/")===0) return _fetch(input,init);
+    if(!valid()) return Promise.resolve(new Response(JSON.stringify({error:"Unauthorized",reason:"login"}),{status:401,headers:{"Content-Type":"application/json"}}));
+    var h=new Headers((init&&init.headers)||(typeof input!=="string"&&input&&input.headers)||{});
+    h.set("X-Session-Token",ls(K_TOK)); h.set("X-Device-Id",deviceId());
+    var init2={}; if(init) for(var k in init) init2[k]=init[k]; init2.headers=h;
+    return _fetch(input,init2).then(function(r){
+      if(r.status===401){ r.clone().json().then(function(d){ if(d&&d.error==="Unauthorized"&&d.reason==="login") keluar(true); }).catch(function(){}); }
+      return r;
+    });
+  };
+  /* Cloudflare Turnstile (cek "bukan bot"). Aktif hanya bila Worker memberi site key. */
+  var TS={aktif:false,token:"",wid:null,mulai:false};
+  function tsReset(){ TS.token=""; try{ if(window.turnstile&&TS.wid!=null) window.turnstile.reset(TS.wid); }catch(e){} }
+  function tsMulai(){
+    if(TS.mulai) return; TS.mulai=true;
+    _fetch(WORKER+"/auth/turnstile").then(function(r){ return r.json(); }).then(function(d){
+      var key=d&&d.sitekey; if(!key) return;
+      TS.aktif=true;
+      var box=document.getElementById("lg-ts"); box.hidden=false;
+      window.__fleetopsTsSiap=function(){
+        try{
+          TS.wid=window.turnstile.render(box,{ sitekey:key, theme:(root.getAttribute("data-theme")==="dark"?"dark":"light"), language:"id",
+            callback:function(t){ TS.token=t; if(/verifikasi/i.test(elSt.textContent)) status(""); },
+            "expired-callback":function(){ TS.token=""; }, "error-callback":function(){ TS.token=""; status("Verifikasi keamanan gagal dimuat. Periksa koneksi lalu muat ulang halaman.","err"); } });
+        }catch(e){}
+      };
+      var sc=document.createElement("script"); sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__fleetopsTsSiap"; sc.async=true; sc.defer=true;
+      sc.onerror=function(){ status("Verifikasi keamanan gagal dimuat. Periksa koneksi lalu muat ulang halaman.","err"); };
+      document.head.appendChild(sc);
+    }).catch(function(){ TS.mulai=false; });
+  }
+  function tampil(pesan){ root.classList.add("login-pending"); gate.hidden=false; elId.value=ls(K_ID); if(pesan) status(pesan,"err"); if(!initData) tsMulai(); }
+  function muatUlang(){ location.reload(); }
+  /* Pengaman loop: keluar+muat ulang otomatis maksimal 1x per 30 detik. Kalau terulang, cukup tampilkan layar masuk. */
+  function keluar(reload){
+    ls(K_TOK,null); ls(K_EXP,null); ls(K_ADM,null);
+    if(!reload) return;
+    var t=0; try{ t=Number(sessionStorage.getItem("fleetops_lg_ts"))||0; }catch(e){}
+    if(Date.now()-t<30000){ tampil("Sesi ditolak server. Silakan masuk lagi."); return; }
+    try{ sessionStorage.setItem("fleetops_lg_ts",String(Date.now())); }catch(e){}
+    muatUlang();
+  }
+  window.__fleetopsLogout=function(){ keluar(true); };
+  function loginMini(){
+    elForm.hidden=true; elSub.textContent="Masuk otomatis dari Telegram…"; status("");
+    post("/auth/mini",{initData:initData}).then(function(d){
+      if(d&&d.ok){ simpan(d); muatUlang(); return; }
+      elForm.hidden=false; elSub.textContent="";
+      status((d&&d.error)||"Masuk otomatis gagal. Masuk dengan ID dan PIN.","err");
+      tsMulai();
+    }).catch(function(){ elForm.hidden=false; status("Server tidak bisa dihubungi. Coba lagi.","err"); });
+  }
+  function masuk(){
+    var id=elId.value.replace(/\D/g,""), kode=elKode.value.replace(/\D/g,"");
+    if(!id){ status("Isi ID Telegram dulu.","err"); return; } if(kode.length<6){ status("Isi PIN.","err"); return; }
+    if(TS.aktif && !TS.token){ status("Tunggu verifikasi keamanan selesai (tanda centang), lalu tekan Masuk.","err"); return; }
+    elGo.disabled=true; status("Memeriksa…");
+    post("/auth/verifikasi",{id:id,kode:kode,ts:TS.token}).then(function(d){
+      if(d&&d.ok){ simpan(d); status("Berhasil masuk…","ok"); muatUlang(); }
+      else{ tsReset(); status((d&&d.error)||"ID atau PIN salah.","err"); elGo.disabled=false; if(!(d&&d.turnstile)){ elKode.value=""; elKode.focus(); } }
+    }).catch(function(){ tsReset(); status("Server tidak bisa dihubungi. Coba lagi.","err"); elGo.disabled=false; });
+  }
+  /* Lupa PIN: bot mengirim DM "Atur PIN baru Anda di sini" ke ID yang diisi */
+  var elLupa=document.getElementById("lg-lupa"), elLupaInfo=document.getElementById("lg-lupa-info");
+  if(elLupa) elLupa.addEventListener("click",function(){
+    var id=elId.value.replace(/\D/g,"");
+    if(!id){ status("Isi ID Telegram dulu, lalu ketuk Lupa PIN.","err"); elId.focus(); return; }
+    if(TS.aktif && !TS.token){ status("Tunggu verifikasi keamanan selesai (tanda centang), lalu ketuk Lupa PIN.","err"); return; }
+    elLupa.disabled=true; status("Mengirim petunjuk…");
+    post("/auth/lupa-pin",{id:id,ts:TS.token}).then(function(d){
+      tsReset(); elLupa.disabled=false;
+      if(d&&d.ok){ status(""); elLupaInfo.hidden=false; }
+      else { elLupaInfo.hidden=true; status((d&&d.terdaftar===false)?"ID Telegram Anda tidak terdaftar. Cek ulang ID Anda.":((d&&d.error)||"Gagal mengirim petunjuk. Coba lagi."),"err"); }
+    }).catch(function(){ tsReset(); elLupa.disabled=false; status("Server tidak bisa dihubungi. Coba lagi.","err"); });
+  });
+  /* ikon mata: tampilkan/sembunyikan PIN */
+  var elLihat=document.getElementById("lg-lihat");
+  if(elLihat) elLihat.addEventListener("click",function(){ var on=elKode.type==="password"; elKode.type=on?"text":"password"; elLihat.setAttribute("aria-pressed",on?"true":"false"); elLihat.setAttribute("aria-label",on?"Sembunyikan PIN":"Tampilkan PIN"); try{ elKode.focus(); }catch(e){} });
+  elGo.addEventListener("click",masuk);
+  elKode.addEventListener("keydown",function(e){ if(e.key==="Enter") masuk(); });
+  elKode.addEventListener("input",function(){ var v=elKode.value.replace(/\D/g,"").slice(0,6); if(v!==elKode.value) elKode.value=v; });
+  elId.addEventListener("keydown",function(e){ if(e.key==="Enter") elKode.focus(); });
+  /* Versi di footer layar masuk: ikut APP_VERSION supaya tidak pernah beda. */
+  function isiVersi(){ try{ var b=document.getElementById("lg-ver"); if(b && typeof APP_VERSION!=="undefined") b.textContent=APP_VERSION; }catch(e){} }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",isiVersi); else isiVersi();
+  deviceId();
+  if(valid()){
+    setTimeout(function(){ keluar(true); }, Math.max(1000, Number(ls(K_EXP))-Date.now()));
+  } else {
+    tampil();
+    if(initData) loginMini();
+  }
+})();
+</script>
+
 
 <!-- v3.277.0 -- BARU: layar boot khusus HP, lihat catatan lengkap di blok CSS
      #app-boot-screen. Ditaruh PALING AWAL di <body> (sebelum elemen lain
@@ -2505,9 +2734,9 @@
     </div>
     <div class="modal-body">
       <p style="font-size:12.5px;color:var(--muted);line-height:1.6;margin:0 0 14px 0;">
-        Token GitHub tidak diisi di sini — token disimpan aman sebagai <b>Secret
-        (GITHUB_TOKEN)</b> langsung di dasbor Cloudflare Worker. Isi 3 hal berikut,
-        semuanya cuma alamat/nama, bukan rahasia.
+        Aplikasi ini <b>sudah terhubung otomatis</b> ke Worker bawaan — Setelah login
+        (ID Telegram + PIN) Anda tidak perlu mengisi apa pun. Form ini hanya untuk <b>mengganti tujuan sinkron</b> di perangkat ini.
+        Token GitHub tetap aman sebagai <b>Secret (GITHUB_TOKEN)</b> di dasbor Cloudflare Worker.
       </p>
       <div class="field">
         <label>URL Cloudflare Worker</label>
@@ -2601,7 +2830,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.345.0';
+const APP_VERSION = '3.347.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -4761,18 +4990,56 @@ function checkAutoBackup(){
      aplikasi tetap 100% berfungsi walau offline / Worker belum diatur.
    ============================================================================ */
 
-// Worker URL, Owner, dan Repo semuanya diisi lewat modal "Hubungkan Sinkronisasi"
-// di aplikasi (disimpan di localStorage) — TIDAK ADA yang perlu diedit di file
-// ini. Ini supaya proses "connect ke GitHub sync" murni upload/copy-paste file
-// + isi form di browser, tanpa perlu menyentuh kode sama sekali.
+// v3.346.0 -- KONEKSI OTOMATIS (seperti Rincian Pemesanan). Worker URL, Owner,
+// Repo, dan Notify Secret sekarang TERTANAM di sini sebagai nilai bawaan, jadi
+// petugas TIDAK perlu lagi mengisi form "Hubungkan Sinkronisasi GitHub" secara
+// manual -- aplikasi langsung tersambung begitu dibuka (setelah login ID Telegram + PIN, sesi 20 jam). Token GitHub tetap
+// aman: ia hanya ada sebagai Secret (GITHUB_TOKEN) di dasbor Cloudflare Worker.
+// Kalau suatu hari Worker/repo pindah, cukup ubah 4 nilai di bawah ini.
+// Modal manual tetap ada (menu "atur repository") untuk override khusus
+// perangkat tertentu -- pengaturan manual ditandai custom:true dan menang
+// atas nilai bawaan; hapus config lokal = kembali ke nilai bawaan otomatis.
+const DEFAULT_GH_WORKER_URL = 'https://jolly-shadow-f607.officialhalawa.workers.dev';
+const DEFAULT_GH_OWNER = 'habit-sda';
+const DEFAULT_GH_REPO = 'fleetops-data';
+const DEFAULT_GH_NOTIFY_SECRET = 'sesi-login'; // v3.347.0 -- BUKAN rahasia: hanya penanda "fitur Worker aktif". Rahasia NOTIFY_SECRET asli kini hanya ada di Worker; sesi login 20 jam menggantikannya.
 const GH_CONFIG_KEY = 'fleetops_github_sync_config_v1';
 let ghConfig = null;
 
+function defaultGhConfig(){
+  return {
+    workerUrl: DEFAULT_GH_WORKER_URL,
+    owner: DEFAULT_GH_OWNER,
+    repo: DEFAULT_GH_REPO,
+    notifySecret: DEFAULT_GH_NOTIFY_SECRET,
+    path: 'data/fleetops-data.json',
+    branch: 'main',
+    sha: null
+  };
+}
 function loadGhConfig(){
+  let stored = null;
   try{
     const raw = localStorage.getItem(GH_CONFIG_KEY);
-    ghConfig = raw ? JSON.parse(raw) : null;
-  }catch(e){ ghConfig = null; }
+    stored = raw ? JSON.parse(raw) : null;
+  }catch(e){ stored = null; }
+  if(stored && stored.custom && stored.workerUrl && stored.owner && stored.repo){
+    // Override manual dari modal -> hormati apa adanya.
+    ghConfig = stored;
+  }else{
+    // Otomatis: pakai nilai bawaan, tapi pertahankan sha/etag hasil sinkron
+    // sebelumnya HANYA kalau tujuannya (worker+owner+repo) sama persis.
+    const d = defaultGhConfig();
+    const sama = stored && stored.workerUrl === d.workerUrl && stored.owner === d.owner && stored.repo === d.repo;
+    if(sama){
+      d.sha = stored.sha || null;
+      if(stored.etag) d.etag = stored.etag;
+      if(stored.path) d.path = stored.path;
+      if(stored.branch) d.branch = stored.branch;
+    }
+    ghConfig = d;
+    try{ localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig)); }catch(e){}
+  }
   renderSyncIndicator();
 }
 function saveGhConfig(cfg){
@@ -4825,7 +5092,7 @@ function renderSyncIndicator(){
     // tersambung, tidak ada cara lain lewat UI utk membukanya lagi (mis.
     // utk isi field baru "Notify Secret"). Sekarang selalu jadi link,
     // supaya modal itu bisa dibuka kapan saja.
-    el.innerHTML = '<a href="#" id="openGhModalLink" style="color:inherit;text-decoration:none;">☁️ Sinkron aktif' + lastText + ' · ⚙️</a> <a href="#" id="manualSyncBtn" title="Sinkron sekarang" style="color:inherit;text-decoration:none;margin-left:4px;">' + (manualSyncInProgress ? '⏳' : '🔄') + '</a>';
+    el.innerHTML = '<a href="#" id="openGhModalLink" style="color:inherit;text-decoration:none;">☁️ Sinkron aktif' + lastText + ' · ⚙️</a> <a href="#" id="manualSyncBtn" title="Sinkron sekarang" style="color:inherit;text-decoration:none;margin-left:4px;">' + (manualSyncInProgress ? '⏳' : '🔄') + '</a> <a href="#" id="fleetopsLogoutLink" title="Keluar (login ulang)" style="color:inherit;text-decoration:none;margin-left:4px;">🚪</a>';
     el.className = 'badge ok';
   } else {
     el.innerHTML = '📴 Sinkron tidak berjalan — <a href="#" id="openGhModalLink" style="color:inherit;text-decoration:underline;">atur repository</a>';
@@ -4835,6 +5102,8 @@ function renderSyncIndicator(){
 document.addEventListener('click', (e)=>{
   const link = e.target.closest('#openGhModalLink');
   if(link){ e.preventDefault(); openGhModal(); }
+  const lo = e.target.closest('#fleetopsLogoutLink');
+  if(lo){ e.preventDefault(); if(window.__fleetopsLogout) window.__fleetopsLogout(); }
 });
 // v3.137.0 -- Tombol "Sinkron Sekarang" (🔄) di sebelah badge status cloud.
 // Melengkapi auto-sync (timer 20 detik + visibilitychange + sinkron saat
@@ -5330,7 +5599,8 @@ async function connectGithub(){
   statusEl.style.color = 'var(--muted)';
   statusEl.textContent = 'Menyimpan & memeriksa koneksi...';
 
-  saveGhConfig({ workerUrl, owner, repo, notifySecret, path: 'data/fleetops-data.json', branch: 'main', sha: null });
+  const samaDenganBawaan = (workerUrl === DEFAULT_GH_WORKER_URL && owner === DEFAULT_GH_OWNER && repo === DEFAULT_GH_REPO && notifySecret === DEFAULT_GH_NOTIFY_SECRET);
+  saveGhConfig({ workerUrl, owner, repo, notifySecret, path: 'data/fleetops-data.json', branch: 'main', sha: null, custom: !samaDenganBawaan });
 
   try{
     const testRes = await fetch(`${ghApiUrl()}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers: ghHeaders() });
@@ -23842,6 +24112,24 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.347.0',
+    date: '10 Des 2026',
+    notes: [
+      '🔐 BARU: layar Login seperti Rincian Pemesanan -- masuk dengan ID Telegram + PIN 6 angka (atau otomatis kalau dibuka dari Mini App Telegram). Sesi berlaku 20 jam dan terikat 1 perangkat. Ada tombol \"Lupa PIN?\" yang mengirim petunjuk ke Telegram.',
+      '🔑 Cara pasang PIN: kirim pesan \"pin 123456\" (ganti dengan 6 angka pilihan sendiri) ke bot FleetOps. Pesan PIN otomatis dihapus dari chat. Hanya Sopir & Admin yang terdaftar yang bisa masuk.',
+      '🛡️ Rahasia Worker tidak lagi tertanam di aplikasi: tanpa login, data armada tidak bisa dibaca maupun diubah dari luar. Tombol 🚪 di badge sinkron untuk keluar.',
+      '🔧 Perlu deploy Worker FleetOps 3.333.0 LEBIH DULU, baru aplikasi.',
+    ]
+  },
+  {
+    v: '3.346.0',
+    date: '10 Des 2026',
+    notes: [
+      '🔗 Sinkronisasi GitHub kini terhubung OTOMATIS seperti Rincian Pemesanan: alamat Worker, owner, repository, dan Notify Secret sudah tertanam di aplikasi, jadi petugas tidak perlu lagi mengisi form \"Hubungkan Sinkronisasi GitHub\" di setiap perangkat. Cukup buka aplikasi, data langsung tersinkron.',
+      '⚙️ Form manual tetap ada (menu \"atur repository\") hanya untuk mengganti tujuan sinkron di satu perangkat.',
+    ]
+  },
   {
     v: '3.345.0',
     date: '7 Des 2026',
