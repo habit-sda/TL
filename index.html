@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.348.0">
+<meta name="app-version" content="3.351.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2296,6 +2296,57 @@
     .table-scroll table{font-size:12px;}
     .table-scroll th, .table-scroll td{padding:8px 8px;}
   }
+
+  /* ---------------- v3.350.0 -- Jendela chat Bot Telegram di dalam aplikasi ---------------- */
+  #bcw-overlay{position:fixed;inset:0;z-index:160;background:rgba(15,20,28,.5);display:flex;align-items:flex-end;justify-content:center;}
+  #bcw-overlay[hidden]{display:none;}
+  .bcw-sheet{background:var(--card);color:var(--text);width:100%;max-width:440px;height:100%;max-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);position:relative;}
+  @media(min-width:600px){
+    #bcw-overlay{align-items:center;}
+    .bcw-sheet{height:min(700px,92vh);border-radius:16px;overflow:hidden;padding-top:0;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  }
+  .bcw-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);}
+  .bcw-av{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#37AEE2,#1E96C8);display:flex;align-items:center;justify-content:center;flex:none;}
+  .bcw-ttl{flex:1;min-width:0;line-height:1.25;}
+  .bcw-ttl b{display:block;font-size:14.5px;}
+  .bcw-ttl span{font-size:11.5px;color:var(--muted);}
+  .bcw-tg{font-size:11.5px;color:var(--blue);text-decoration:none;font-weight:600;white-space:nowrap;}
+  .bcw-x{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;padding:6px 8px;}
+  #bcw-list{flex:1;overflow-y:auto;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch;}
+  .bcw-row{display:flex;}
+  .bcw-row.saya{justify-content:flex-end;}
+  .bcw-b{max-width:82%;padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.4;word-break:break-word;white-space:pre-wrap;box-sizing:border-box;}
+  .bcw-row.bot .bcw-b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;}
+  .bcw-row.saya .bcw-b{background:var(--blue);color:#fff;border-bottom-right-radius:4px;}
+  .bcw-row.saya .bcw-b.gagal{background:var(--red);}
+  .bcw-b.kirim{opacity:.65;}
+  .bcw-b a{color:inherit;text-decoration:underline;}
+  .bcw-b pre,.bcw-b code{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(127,127,127,.15);border-radius:4px;padding:0 3px;}
+  .bcw-b pre{display:block;padding:6px 8px;overflow-x:auto;margin:4px 0;}
+  .bcw-img{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-bottom:4px;background:rgba(127,127,127,.15);min-height:60px;min-width:120px;object-fit:cover;}
+  .bcw-doc{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(127,127,127,.15);margin-bottom:4px;cursor:pointer;font-size:12.5px;}
+  .bcw-doc small{display:block;opacity:.7;font-size:11px;}
+  .bcw-tm{display:block;text-align:right;font-size:10px;opacity:.6;margin-top:3px;white-space:normal;}
+  .bcw-btns{display:flex;flex-direction:column;gap:5px;margin-top:7px;white-space:normal;}
+  .bcw-btnrow{display:flex;gap:5px;}
+  .bcw-btn{flex:1;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:12.5px;padding:7px 8px;border-radius:9px;cursor:pointer;text-decoration:none;text-align:center;font-family:inherit;}
+  .bcw-btn:disabled{opacity:.5;}
+  .bcw-info{margin:auto;text-align:center;color:var(--muted);font-size:13px;padding:20px;line-height:1.5;}
+  .bcw-info .bcw-btn{display:inline-block;margin-top:10px;padding:9px 16px;flex:none;}
+  #bcw-att{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid var(--line);background:var(--card);font-size:12.5px;}
+  #bcw-att[hidden]{display:none;}
+  #bcw-att img{width:38px;height:38px;border-radius:7px;object-fit:cover;}
+  #bcw-att .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bcw-comp{display:flex;align-items:flex-end;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card);position:relative;}
+  .bcw-clip,.bcw-send{flex:none;width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;}
+  .bcw-clip{background:var(--bg);color:var(--text);}
+  .bcw-send{background:var(--blue);color:#fff;}
+  .bcw-send:disabled{opacity:.5;}
+  #bcw-in{flex:1;resize:none;max-height:110px;min-height:40px;box-sizing:border-box;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;line-height:1.3;}
+  #bcw-menu{position:absolute;left:10px;bottom:calc(56px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden;z-index:2;}
+  #bcw-menu[hidden]{display:none;}
+  #bcw-menu button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:11px 16px;font-size:13.5px;cursor:pointer;font-family:inherit;}
+  #bcw-menu button+button{border-top:1px solid var(--line);}
 </style>
 </head>
 <body>
@@ -2830,7 +2881,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.348.0';
+const APP_VERSION = '3.351.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -5092,10 +5143,10 @@ function renderSyncIndicator(){
     // tersambung, tidak ada cara lain lewat UI utk membukanya lagi (mis.
     // utk isi field baru "Notify Secret"). Sekarang selalu jadi link,
     // supaya modal itu bisa dibuka kapan saja.
-    el.innerHTML = '<a href="#" id="openGhModalLink" style="color:inherit;text-decoration:none;">☁️ Sinkron aktif' + lastText + ' · ⚙️</a> <a href="#" id="manualSyncBtn" title="Sinkron sekarang" style="color:inherit;text-decoration:none;margin-left:4px;">' + (manualSyncInProgress ? '⏳' : '🔄') + '</a> <a href="#" id="fleetopsLogoutLink" title="Keluar (login ulang)" style="color:inherit;text-decoration:none;margin-left:4px;">🚪</a>';
+    el.innerHTML = '<span>☁️ Sinkron aktif' + lastText + '</span> <a href="#" id="manualSyncBtn" title="Sinkron sekarang" style="color:inherit;text-decoration:none;margin-left:4px;">' + (manualSyncInProgress ? '⏳' : '🔄') + '</a> <a href="#" id="fleetopsLogoutLink" title="Keluar (login ulang)" style="color:inherit;text-decoration:none;margin-left:4px;">🚪</a>';
     el.className = 'badge ok';
   } else {
-    el.innerHTML = '📴 Sinkron tidak berjalan — <a href="#" id="openGhModalLink" style="color:inherit;text-decoration:underline;">atur repository</a>';
+    el.innerHTML = '📴 Sinkron tidak berjalan';  // v3.349.0 -- tautan "atur repository" dihapus
     el.className = 'badge neutral';
   }
 }
@@ -11066,7 +11117,7 @@ function renderDashboard(){
       <div class="mdh-menu-grid">
         <div class="mdh-menu-item quick-action-btn" data-action="usage"><span class="ic" data-icon-src="usage" style="background:#FCE0BF;"></span><span class="lbl">Catat Trip</span></div>
         <div class="mdh-menu-item quick-action-btn" data-action="driver"><span class="ic" data-icon-src="driver" style="background:#CFF3D6;"></span><span class="lbl">Tambah Sopir</span></div>
-        <a class="mdh-menu-item" href="https://t.me/toyyiblogistik_bot" target="_blank" rel="noopener"><span class="ic" style="background:linear-gradient(135deg,#37AEE2,#1E96C8);"><svg width="30" height="30" viewBox="0 0 240 240" fill="none"><path d="M180 60L45 112c-9 3-9 9-2 11l35 11 13 42c2 5 4 7 8 7 5 0 7-2 9-4l17-17 35 26c6 4 11 2 13-6l24-113c3-10-4-15-13-11z" fill="#fff"/></svg></span><span class="lbl">Bot Telegram</span></a>
+        <a class="mdh-menu-item" data-bot-chat="1" href="https://t.me/toyyiblogistik_bot" target="_blank" rel="noopener"><span class="ic" style="background:linear-gradient(135deg,#37AEE2,#1E96C8);"><svg width="30" height="30" viewBox="0 0 240 240" fill="none"><path d="M180 60L45 112c-9 3-9 9-2 11l35 11 13 42c2 5 4 7 8 7 5 0 7-2 9-4l17-17 35 26c6 4 11 2 13-6l24-113c3-10-4-15-13-11z" fill="#fff"/></svg></span><span class="lbl">Bot Telegram</span></a>
         <div class="mdh-menu-item quick-action-btn" data-action="service"><span class="ic" data-icon-src="service" style="background:#E3D6F7;"></span><span class="lbl">Catat Servis</span></div>
         <div class="mdh-menu-item quick-action-btn" data-action="doc"><span class="ic" data-icon-src="doc" style="background:#F6D2E8;"></span><span class="lbl">Dokumen</span></div>
         <div class="mdh-menu-item quick-action-btn" data-action="booking"><span class="ic" data-icon-src="booking" style="background:#FBD4D1;"></span><span class="lbl">Booking</span></div>
@@ -24151,9 +24202,324 @@ function wirePinEnterKey(inputId){
    ======================================================================== */
 
 /* ========================================================================
+   v3.350.0 -- Chat Bot Telegram DI DALAM aplikasi (popup), tanpa keluar ke Telegram.
+   Telegram TIDAK mengizinkan t.me ditanam (iframe), jadi popup ini adalah jendela chat
+   buatan sendiri yang bicara ke Worker FleetOps (sesi login dipasang otomatis oleh
+   pembungkus fetch di awal <body>). Worker meneruskan pesan sebagai pengguna yang login
+   ke bot dan menyimpan balasan bot untuk diambil popup.
+   KONTRAK API Worker (semua butuh sesi login):
+     GET  /app-chat/ambil?sejak=<id>&u=<ubah>   -> { ok:true, pesan:[ {id, dari:'saya'|'bot', teks, ubah?, hapus?, foto?, dokumen?:{nama,ukuran,url},
+                                                tombol?:[[{teks, data?, url?, kirim?}]], waktu} ] }   (id naik terus; teks bot = HTML Telegram)
+     POST /app-chat/kirim  (FormData: teks, jenis:'foto'|'dokumen'|'', berkas?) -> { ok:true, id } | { ok:false, error }
+     POST /app-chat/tekan  (JSON: {id, data})  -> { ok:true }       (ketuk tombol inline pada pesan bot)
+     GET  /app-chat/berkas/<id>        -> isi file (foto/dokumen) untuk pesan 'foto'/'dokumen.url' (relatif terhadap alamat Worker)
+   Kalau endpoint belum ada (404), popup menampilkan tombol "Buka di Telegram" sebagai cadangan.
+   ======================================================================== */
+(function(){
+  var BOT = 'toyyiblogistik_bot';
+  var MAKS_BYTE = 20 * 1024 * 1024;
+  var root = null, listEl, inEl, sendEl, attEl, menuEl;
+  var lastId = 0, lastUbah = 0, ids = new Set(), rows = new Map(), buka = false, siap = false, mengirim = false, timer = null, cepatSampai = 0, terakhirAda = Date.now(), berkas = null, tmpN = 0;
+
+  function base(){
+    var w = (typeof ghConfig !== 'undefined' && ghConfig && ghConfig.workerUrl) || DEFAULT_GH_WORKER_URL;
+    return String(w).replace(/\/+$/, '');
+  }
+  function abs(u){ return /^https?:/i.test(u) ? u : base() + (u.charAt(0) === '/' ? '' : '/') + u; }
+  function jam(t){ var d = new Date(t || Date.now()); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+  function ukuran(b){ return b > 1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB'; }
+
+  function bersih(html){
+    var doc = new DOMParser().parseFromString('<body>'+String(html||'')+'</body>', 'text/html');
+    var ok = {B:1,STRONG:1,I:1,EM:1,U:1,S:1,CODE:1,PRE:1,A:1};
+    var frag = document.createDocumentFragment();
+    (function walk(n, out){
+      n.childNodes.forEach(function(c){
+        if(c.nodeType === 3){ out.appendChild(document.createTextNode(c.nodeValue)); return; }
+        if(c.nodeType !== 1) return;
+        if(c.tagName === 'BR'){ out.appendChild(document.createElement('br')); return; }
+        if(ok[c.tagName]){
+          var e = document.createElement(c.tagName.toLowerCase());
+          if(c.tagName === 'A'){ var h = c.getAttribute('href')||''; if(/^(https?:|tg:|mailto:)/i.test(h)){ e.href = h; e.target = '_blank'; e.rel = 'noopener'; } }
+          walk(c, e); out.appendChild(e);
+        } else walk(c, out);
+      });
+    })(doc.body, frag);
+    return frag;
+  }
+
+  function bangun(){
+    if(root) return;
+    root = document.createElement('div');
+    root.id = 'bcw-overlay'; root.hidden = true;
+    root.innerHTML =
+      '<div class="bcw-sheet" role="dialog" aria-label="Chat Bot Telegram">' +
+        '<div class="bcw-head"><div class="bcw-av"><svg width="22" height="22" viewBox="0 0 240 240" fill="none"><path d="M180 60L45 112c-9 3-9 9-2 11l35 11 13 42c2 5 4 7 8 7 5 0 7-2 9-4l17-17 35 26c6 4 11 2 13-6l24-113c3-10-4-15-13-11z" fill="#fff"/></svg></div>' +
+        '<div class="bcw-ttl"><b>Bot Telegram</b><span>@'+BOT+'</span></div>' +
+        '<a class="bcw-tg" href="https://t.me/'+BOT+'" target="_blank" rel="noopener">Buka di Telegram</a>' +
+        '<button class="bcw-x" id="bcw-x" aria-label="Tutup">✕</button></div>' +
+        '<div id="bcw-list"></div>' +
+        '<div id="bcw-att" hidden></div>' +
+        '<div class="bcw-comp"><div id="bcw-menu" hidden>' +
+          '<button data-p="kamera">📷 Kamera</button><button data-p="galeri">🖼️ Foto dari galeri</button><button data-p="dok">📄 Dokumen / file</button></div>' +
+          '<button class="bcw-clip" id="bcw-clip" aria-label="Lampirkan">📎</button>' +
+          '<textarea id="bcw-in" rows="1" placeholder="Tulis pesan…" autocomplete="off"></textarea>' +
+          '<button class="bcw-send" id="bcw-send" aria-label="Kirim">➤</button></div>' +
+        '<input type="file" id="bcw-f-kamera" accept="image/*" capture="environment" hidden>' +
+        '<input type="file" id="bcw-f-galeri" accept="image/*" hidden>' +
+        '<input type="file" id="bcw-f-dok" hidden>' +
+      '</div>';
+    document.body.appendChild(root);
+    listEl = root.querySelector('#bcw-list'); inEl = root.querySelector('#bcw-in'); sendEl = root.querySelector('#bcw-send');
+    attEl = root.querySelector('#bcw-att'); menuEl = root.querySelector('#bcw-menu');
+
+    root.querySelector('#bcw-x').addEventListener('click', tutup);
+    root.addEventListener('click', function(e){ if(e.target === root) tutup(); if(!e.target.closest('#bcw-clip,#bcw-menu')) menuEl.hidden = true; });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && buka) tutup(); });
+    root.querySelector('#bcw-clip').addEventListener('click', function(){ menuEl.hidden = !menuEl.hidden; });
+    menuEl.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      menuEl.hidden = true; root.querySelector('#bcw-f-'+b.dataset.p).click();
+    });
+    ['kamera','galeri','dok'].forEach(function(k){
+      var f = root.querySelector('#bcw-f-'+k);
+      f.addEventListener('change', function(){ if(f.files && f.files[0]) pilih(f.files[0], k === 'dok' ? 'dokumen' : 'foto'); f.value = ''; });
+    });
+    sendEl.addEventListener('click', function(){ kirim(); });
+    inEl.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && window.innerWidth >= 600){ e.preventDefault(); kirim(); } });
+    inEl.addEventListener('input', function(){ inEl.style.height = 'auto'; inEl.style.height = Math.min(110, inEl.scrollHeight) + 'px'; });
+  }
+
+  function info(html){ listEl.innerHTML = '<div class="bcw-info">' + html + '</div>'; }
+  function cadangan(alasan){
+    siap = false;
+    info(escapeHtml(alasan) + '<br><a class="bcw-btn" href="https://t.me/'+BOT+'" target="_blank" rel="noopener">Buka di Telegram</a>');
+  }
+  function bawah(){ listEl.scrollTop = listEl.scrollHeight; }
+
+  async function muatBlob(url){
+    var r = await fetch(abs(url)); if(!r.ok) throw new Error('HTTP '+r.status);
+    return URL.createObjectURL(await r.blob());
+  }
+
+  function gelembung(m, tmp){
+    var row = document.createElement('div'); row.className = 'bcw-row ' + (m.dari === 'saya' ? 'saya' : 'bot');
+    var b = document.createElement('div'); b.className = 'bcw-b'; row.appendChild(b);
+    if(m.foto){
+      var im = document.createElement('img'); im.className = 'bcw-img'; im.alt = 'Foto'; b.appendChild(im);
+      if(m.fotoLokal) im.src = m.fotoLokal; else muatBlob(m.foto).then(function(u){ im.src = u; im.onload = bawah; }).catch(function(){ im.alt = 'Foto gagal dimuat'; });
+    }
+    if(m.dokumen){
+      var d = document.createElement('div'); d.className = 'bcw-doc';
+      d.innerHTML = '<span style="font-size:20px">📄</span><span><span class="nm"></span><small></small></span>';
+      d.querySelector('.nm').textContent = m.dokumen.nama || 'Dokumen';
+      d.querySelector('small').textContent = m.dokumen.ukuran ? ukuran(m.dokumen.ukuran) : '';
+      if(m.dokumen.url) d.addEventListener('click', async function(){
+        try{
+          var u = await muatBlob(m.dokumen.url), a = document.createElement('a');
+          a.href = u; a.download = m.dokumen.nama || 'dokumen'; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function(){ URL.revokeObjectURL(u); }, 30000);
+        }catch(e){ showToast('Gagal mengunduh dokumen.', true); }
+      });
+      b.appendChild(d);
+    }
+    if(m.teks){
+      var t = document.createElement('span');
+      if(m.dari === 'saya') t.textContent = m.teks; else t.appendChild(bersih(m.teks));
+      b.appendChild(t);
+    }
+    if(m.tombol && m.tombol.length){
+      var w = document.createElement('div'); w.className = 'bcw-btns';
+      m.tombol.forEach(function(baris){
+        var r = document.createElement('div'); r.className = 'bcw-btnrow';
+        baris.forEach(function(tb){
+          var el;
+          if(tb.url && /^(https?:|tg:)/i.test(tb.url)){ el = document.createElement('a'); el.href = tb.url; el.target = '_blank'; el.rel = 'noopener'; }
+          else { el = document.createElement('button'); el.type = 'button'; el.addEventListener('click', function(){ if(tb.kirim) kirim(tb.teks); else tekan(m.id, tb.data, el); }); }
+          el.className = 'bcw-btn'; el.textContent = tb.teks || '•'; r.appendChild(el);
+        });
+        w.appendChild(r);
+      });
+      b.appendChild(w);
+    }
+    var tm = document.createElement('span'); tm.className = 'bcw-tm'; tm.textContent = jam(m.waktu); b.appendChild(tm);
+    if(tmp) b.classList.add('kirim');
+    return row;
+  }
+  function tambah(m){
+    if(m.ubah && m.ubah > lastUbah) lastUbah = m.ubah;
+    if(ids.has(m.id)){
+      // pesan lama yang diedit / dihapus bot -> perbarui gelembungnya
+      var lama = rows.get(m.id);
+      if(lama && m.ubah){
+        if(m.hapus){ lama.remove(); rows.delete(m.id); }
+        else { var baru = gelembung(m); lama.replaceWith(baru); rows.set(m.id, baru); }
+      }
+      return;
+    }
+    ids.add(m.id); if(m.id > lastId) lastId = m.id;
+    if(m.hapus) return;
+    terakhirAda = Date.now();
+    var dekat = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 120;
+    var row = gelembung(m); rows.set(m.id, row); listEl.appendChild(row);
+    if(dekat) bawah();
+  }
+
+  async function ambil(awal){
+    try{
+      var r = await fetch(base()+'/app-chat/ambil?sejak='+lastId+'&u='+lastUbah);
+      if(r.status === 404 || r.status === 501){ if(awal) cadangan('Chat di dalam aplikasi belum aktif di server. Sementara, buka bot lewat Telegram.'); return false; }
+      if(!r.ok){ if(awal) cadangan('Chat belum bisa dimuat (kode '+r.status+'). Coba lagi nanti atau buka lewat Telegram.'); return false; }
+      var d = await r.json();
+      if(!d || !d.ok){ if(awal) cadangan((d && d.error) || 'Chat belum bisa dimuat.'); return false; }
+      if(awal){ listEl.innerHTML = ''; siap = true; }
+      (d.pesan || []).forEach(tambah);
+      if(awal && !(d.pesan || []).length) info('Belum ada percakapan.<br>Tulis pesan di bawah untuk memulai, mis. <b>/start</b>.');
+      if(awal) bawah();
+      return true;
+    }catch(e){ if(awal) cadangan('Server tidak bisa dihubungi. Periksa koneksi internet.'); return false; }
+  }
+  function jadwal(){
+    clearTimeout(timer);
+    if(!buka || !siap) return;
+    var jeda = Date.now() < cepatSampai ? 1200 : (Date.now() - terakhirAda > 120000 ? 8000 : 3500);
+    timer = setTimeout(async function(){
+      if(buka && siap && !mengirim && !document.hidden){
+        var ada = listEl.querySelector('.bcw-info'); 
+        await ambil(false);
+        if(ada && ids.size){ var x = listEl.querySelector('.bcw-info'); if(x) x.remove(); }
+      }
+      jadwal();
+    }, jeda);
+  }
+
+  function pilih(file, jenis){
+    if(file.size > MAKS_BYTE){ showToast('Ukuran file maksimal 20 MB.', true); return; }
+    if(jenis === 'foto' && !/^image\//.test(file.type)){ jenis = 'dokumen'; }
+    berkas = { file: file, jenis: jenis, pratinjau: jenis === 'foto' ? URL.createObjectURL(file) : '' };
+    attEl.hidden = false;
+    attEl.innerHTML = (berkas.pratinjau ? '<img src="'+berkas.pratinjau+'" alt="">' : '<span style="font-size:22px">📄</span>') +
+      '<span class="nm"></span><button class="bcw-x" id="bcw-att-x" aria-label="Batal lampiran">✕</button>';
+    attEl.querySelector('.nm').textContent = file.name + ' · ' + ukuran(file.size);
+    attEl.querySelector('#bcw-att-x').addEventListener('click', hapusLampiran);
+    inEl.focus();
+  }
+  function hapusLampiran(){
+    if(berkas && berkas.pratinjau) URL.revokeObjectURL(berkas.pratinjau);
+    berkas = null; attEl.hidden = true; attEl.innerHTML = '';
+  }
+  function kecilkan(file, maks){
+    return new Promise(function(res){
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){
+        var w = im.naturalWidth, h = im.naturalHeight, r = Math.min(1, maks / Math.max(w, h));
+        w = Math.round(w*r); h = Math.round(h*r);
+        var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+        URL.revokeObjectURL(u);
+        c.toBlob(function(b){ res(b ? new File([b], (file.name||'foto').replace(/\.\w+$/,'') + '.jpg', {type:'image/jpeg'}) : file); }, 'image/jpeg', 0.82);
+      };
+      im.onerror = function(){ URL.revokeObjectURL(u); res(file); };
+      im.src = u;
+    });
+  }
+
+  async function kirim(paksa){
+    if(mengirim || !siap) return;
+    var otomatis = typeof paksa === 'string';   // tombol keyboard balasan dari bot: kirim teksnya apa adanya
+    var teks = otomatis ? paksa.trim() : inEl.value.trim(), lamp = otomatis ? null : berkas;
+    if(!teks && !lamp) return;
+    mengirim = true; sendEl.disabled = true;
+    var x = listEl.querySelector('.bcw-info'); if(x) x.remove();
+    var tmp = { dari:'saya', teks:teks, waktu:Date.now() };
+    if(lamp && lamp.jenis === 'foto'){ tmp.foto = 'lokal'; tmp.fotoLokal = lamp.pratinjau; }
+    if(lamp && lamp.jenis === 'dokumen'){ tmp.dokumen = { nama: lamp.file.name, ukuran: lamp.file.size }; }
+    var row = gelembung(tmp, true); listEl.appendChild(row); bawah();
+    if(!otomatis){
+      inEl.value = ''; inEl.style.height = 'auto';
+      berkas = null; attEl.hidden = true; attEl.innerHTML = '';   // pratinjau lokal dipakai gelembung, jangan di-revoke
+    }
+    try{
+      var fd = new FormData();
+      fd.append('teks', teks);
+      if(lamp){
+        var f = lamp.jenis === 'foto' ? await kecilkan(lamp.file, 1600) : lamp.file;
+        fd.append('jenis', lamp.jenis); fd.append('berkas', f, f.name);
+      } else fd.append('jenis', '');
+      var r = await fetch(base()+'/app-chat/kirim', { method:'POST', body: fd });
+      var d = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+      row.firstChild.classList.remove('kirim');
+      if(d.id){ ids.add(d.id); rows.set(d.id, row); if(d.id > lastId) lastId = d.id; terakhirAda = Date.now(); }
+      cepatSampai = Date.now() + 25000;
+    }catch(e){
+      row.firstChild.classList.remove('kirim'); row.firstChild.classList.add('gagal');
+      var tm = row.querySelector('.bcw-tm'); if(tm) tm.textContent = '⚠️ Gagal terkirim · ' + (e.message || '');
+      showToast('Pesan gagal terkirim.', true);
+    }finally{
+      mengirim = false; sendEl.disabled = false; jadwal();
+    }
+  }
+  async function tekan(id, data, el){
+    el.disabled = true;
+    try{
+      var r = await fetch(base()+'/app-chat/tekan', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id:id, data:data }) });
+      var d = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+      cepatSampai = Date.now() + 25000; jadwal();
+    }catch(e){ showToast('Tombol gagal diproses.', true); }
+    el.disabled = false;
+  }
+
+  async function bukaChat(){
+    bangun();
+    root.hidden = false; buka = true;
+    if(siap){ bawah(); await ambil(false); jadwal(); return; }
+    info('Memuat…');
+    if(await ambil(true)) jadwal();
+  }
+  function tutup(){
+    buka = false; clearTimeout(timer); if(root) root.hidden = true;
+  }
+  window.openBotChat = bukaChat;
+
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-bot-chat]');
+    if(!a) return;
+    e.preventDefault();
+    bukaChat();
+  });
+})();
+
+/* ========================================================================
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.351.0',
+    date: '10 Des 2026',
+    notes: [
+      '💬 Chat Bot Telegram di dalam aplikasi kini tersambung ke Worker FleetOps 3.334.0: pesan, foto, dan dokumen dari aplikasi diproses bot persis seperti dari Telegram, dan balasannya muncul langsung di jendela chat.',
+      '🔄 Pesan bot yang diedit atau dihapus bot ikut berubah di jendela chat; tombol pilihan (inline) dan tombol keyboard balasan bisa diketuk langsung.',
+      '🔧 Deploy Worker FleetOps 3.334.0 LEBIH DULU, baru aplikasi. Selama pesan dikirim dari aplikasi, balasan teks bot hanya tampil di aplikasi (tidak dobel di Telegram).',
+    ]
+  },
+  {
+    v: '3.350.0',
+    date: '10 Des 2026',
+    notes: [
+      '💬 BARU: tombol \"Bot Telegram\" di Dashboard sekarang membuka jendela chat DI DALAM aplikasi -- tidak lagi keluar ke Telegram. Bisa kirim pesan/perintah ke bot, ketuk tombol pilihan dari bot, dan lihat balasan (teks, foto, dokumen) langsung di sini.',
+      '📎 Kirim foto (kamera atau galeri) dan dokumen/file (maks. 20 MB) lewat ikon klip. Foto dikecilkan otomatis agar cepat terkirim; dokumen dikirim apa adanya.',
+      '🔧 Perlu deploy Worker FleetOps yang menyediakan jalur /app-chat LEBIH DULU. Selama belum, jendela menampilkan tombol \"Buka di Telegram\" sebagai cadangan.',
+    ]
+  },
+  {
+    v: '3.349.0',
+    date: '10 Des 2026',
+    notes: [
+      '🧹 Tombol ⚙️ di badge status sinkron (yang membuka form \"Hubungkan Sinkronisasi GitHub\") dihapus dari tampilan, begitu juga tautan \"atur repository\" saat sinkron tidak berjalan. Form pengaturan tujuan sinkron tidak bisa lagi dibuka dari web.',
+      '🔧 Sinkron tetap berjalan otomatis seperti biasa; tombol 🔄 (sinkron sekarang) dan 🚪 (keluar) tidak berubah.',
+    ]
+  },
   {
     v: '3.348.0',
     date: '10 Des 2026',
