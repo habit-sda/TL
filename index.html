@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.334.0">
+<meta name="app-version" content="3.348.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2830,7 +2830,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.347.0';
+const APP_VERSION = '3.348.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -9719,6 +9719,19 @@ function isModeOperatorSubmenuVisible(menuKey, subKey){
 }
 let modeOperatorUnlocked = false;
 try{ modeOperatorUnlocked = localStorage.getItem(MODE_OPERATOR_SESSION_KEY) === '1'; }catch(e){}
+// v3.348.0 -- BARU: tampilan HP (lebar < 900px) HANYA tampilan HP/Sopir, tidak
+// pernah boleh jadi tampilan admin. Sesi admin (Operator/Super Akses/Insight)
+// yang tersimpan dari sebelumnya ikut dikunci sejak awal load, SEBELUM ada
+// bagian aplikasi yang membacanya. Pengecekan lebar memakai media query yang
+// sama dengan isDesktopViewport() (fungsi di bawah, hoisted).
+try{
+  if(!window.matchMedia('(min-width: 900px)').matches){
+    modeOperatorUnlocked = false;
+    insightUnlocked = false;
+    localStorage.removeItem(MODE_OPERATOR_SESSION_KEY);
+    localStorage.removeItem(INSIGHT_UNLOCK_SESSION_KEY);
+  }
+}catch(e){}
 
 
 // ============================================================
@@ -9829,7 +9842,34 @@ function isDesktopViewport(){
 // applyModeOperatorVisibility() paling bawah file) & lewat listener
 // 'resize' di bawah (supaya jendela yang di-resize melewati ambang batas
 // langsung bereaksi tanpa perlu reload).
+// v3.348.0 -- BARU: di layar HP tampilan admin (Operator/Super Akses/Insight)
+// TIDAK BOLEH terbuka sama sekali. Dipakai sebagai gerbang di modal PIN
+// (openModeOperatorPinModal/openInsightPinModal) dan di applyDesktopLockBanner().
+function isMobileViewport(){
+  return !isDesktopViewport();
+}
+// Kunci paksa kembali ke tampilan HP/Sopir (tanpa PIN, mengunci selalu aman).
+// Dipanggil kalau jendela menyempit ke ukuran HP saat admin sedang terbuka.
+function paksaTampilanHp(){
+  if(!modeOperatorUnlocked && !insightUnlocked) return;
+  modeOperatorUnlocked = false;
+  insightUnlocked = false;
+  try{
+    localStorage.removeItem(MODE_OPERATOR_SESSION_KEY);
+    localStorage.removeItem(INSIGHT_UNLOCK_SESSION_KEY);
+  }catch(e){}
+  applyModeOperatorVisibility();
+  try{ if(typeof refreshInsightPanels === 'function') refreshInsightPanels(); }catch(e){}
+  try{ if(typeof refreshChangelogButtonVisibility === 'function') refreshChangelogButtonVisibility(); }catch(e){}
+  try{
+    if(typeof currentRoute !== 'undefined' && typeof navigate === 'function'){
+      if(!getModeOperatorAllowedRoutes('sopir').includes(currentRoute)) navigate('dashboard');
+      else navigate(currentRoute, {fromBack:true});
+    }
+  }catch(e){}
+}
 function applyDesktopLockBanner(){
+  if(isMobileViewport() && (modeOperatorUnlocked || insightUnlocked)){ paksaTampilanHp(); return; }
   const kunci = isDesktopViewport() && !modeOperatorUnlocked;
   document.body.classList.toggle('desktop-locked', kunci);
   const banner = document.getElementById('desktop-lock-banner');
@@ -9893,6 +9933,7 @@ function applyModeOperatorVisibility(){
 }
 
 function openModeOperatorPinModal(){
+  if(isMobileViewport()){ showToast('Tampilan admin hanya tersedia di desktop.'); return; } // v3.348.0
   const body = `
     <div class="field" id="f-modeoperator-pin">
       <label>PIN</label>
@@ -10349,6 +10390,7 @@ function openConfirmModal(message, onConfirm){
 }
 
 function openInsightPinModal(opts){
+  if(isMobileViewport()){ showToast('Tampilan admin hanya tersedia di desktop.'); return; } // v3.348.0
   opts = opts || {};
   const body = `
     <div class="field" id="f-insight-pin">
@@ -24112,6 +24154,15 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.348.0',
+    date: '10 Des 2026',
+    notes: [
+      '📱 Tampilan HP kini HANYA tampilan HP (Sopir). Di layar HP (lebar di bawah 900px) tampilan admin -- Operator, Super Akses, dan Insight -- tidak bisa dibuka lagi: tekan-lama logo, titik \"·\" di footer, dan ikon penyimpanan tidak lagi memunculkan kolom PIN.',
+      '🔒 Kalau sebelumnya admin masih tersimpan terbuka di HP, otomatis dikunci kembali saat aplikasi dibuka (atau saat jendela dipersempit ke ukuran HP). Tampilan admin tetap bisa dipakai di desktop seperti biasa lewat banner kunci Desktop.',
+      '🔧 Tampilan dan data lain tidak berubah. Catatan: patokan \"HP\" adalah lebar layar di bawah 900px (sama dengan patokan banner kunci Desktop).',
+    ]
+  },
   {
     v: '3.347.0',
     date: '10 Des 2026',

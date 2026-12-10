@@ -7,6 +7,7 @@
    sendiri sudah otomatis fresh tanpa ini, TAPI popup notifikasi fitur baru
    tetap butuh sw.js berubah supaya terdeteksi sebagai "ada update".
 
+   v390 -- rilis app v3.348.0 (tampilan HP hanya tampilan HP, tampilan admin tidak bisa dibuka di HP). Tidak ada perubahan logika SW.
    v389 -- warna tombol login biru FleetOps + logo baru (icons/icon-512-maskable.png). Tidak ada perubahan logika SW.
    v388 -- rilis app v3.347.0 (login ID Telegram + PIN, sesi 20 jam). Tidak ada perubahan logika SW.
    v387 -- rilis app v3.346.0 (koneksi sinkron GitHub otomatis, tanpa isi form manual). Tidak ada perubahan logika SW.
@@ -45,7 +46,7 @@
             "undefined" (selalu ada jawaban valid).
      FIX 7  sw.js sendiri tidak pernah diambil dari cache.
    ============================================================ */
-const CACHE_VERSION = "v389";
+const CACHE_VERSION = "v390";
 const CACHE_NAME = "fleetops-cache-" + CACHE_VERSION;
 const NETWORK_TIMEOUT_MS = 6000; // batas tunggu jaringan untuk HTML sebelum pakai cache
 // File same-origin yang wajib ada supaya app bisa dibuka offline.
