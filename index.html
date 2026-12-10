@@ -86,7 +86,7 @@
 </script>
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="app-version" content="3.351.0">
+<meta name="app-version" content="3.352.0">
 <!-- Penanda versi khusus untuk sistem cek-update (dibaca lewat tag HTML
      sederhana ini, bukan cuma parsing kode JavaScript mentah), lebih tahan
      kalau struktur kode di bagian bawah suatu saat direfaktor. WAJIB
@@ -2297,53 +2297,80 @@
     .table-scroll th, .table-scroll td{padding:8px 8px;}
   }
 
-  /* ---------------- v3.350.0 -- Jendela chat Bot Telegram di dalam aplikasi ---------------- */
-  #bcw-overlay{position:fixed;inset:0;z-index:160;background:rgba(15,20,28,.5);display:flex;align-items:flex-end;justify-content:center;}
+  /* ---------------- v3.352.0 -- Chat Bot Telegram: tampilan BUBBLE CHAT (disamakan dengan Chat Bot Min Ha di app Habit) ---------------- */
+  #bcw-overlay{position:fixed;inset:0;z-index:160;pointer-events:none;--bc-head:#1E96C8;--bc-bg:#eaf3fc;--bc-link:#1565c0;--bc-on:#fff;}
+  html[data-theme="dark"] #bcw-overlay{--bc-bg:#0f1b29;--bc-link:#6ab5ff;}
   #bcw-overlay[hidden]{display:none;}
-  .bcw-sheet{background:var(--card);color:var(--text);width:100%;max-width:440px;height:100%;max-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);position:relative;}
-  @media(min-width:600px){
-    #bcw-overlay{align-items:center;}
-    .bcw-sheet{height:min(700px,92vh);border-radius:16px;overflow:hidden;padding-top:0;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+  .bcw-sheet{pointer-events:auto;position:absolute;right:18px;bottom:18px;width:370px;height:min(540px,calc(100dvh - 36px));display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden;box-sizing:border-box;}
+  @media(max-width:900px){
+    .bcw-sheet{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:min(78vh,560px);max-height:calc(100dvh - 16px);}
   }
-  .bcw-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card);}
-  .bcw-av{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#37AEE2,#1E96C8);display:flex;align-items:center;justify-content:center;flex:none;}
+  .bcw-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--bc-head);color:var(--bc-on);}
+  .bcw-head *{color:var(--bc-on);}
+  .bcw-av{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;flex:none;}
   .bcw-ttl{flex:1;min-width:0;line-height:1.25;}
-  .bcw-ttl b{display:block;font-size:14.5px;}
-  .bcw-ttl span{font-size:11.5px;color:var(--muted);}
-  .bcw-tg{font-size:11.5px;color:var(--blue);text-decoration:none;font-weight:600;white-space:nowrap;}
-  .bcw-x{background:none;border:none;font-size:18px;color:var(--muted);cursor:pointer;padding:6px 8px;}
-  #bcw-list{flex:1;overflow-y:auto;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch;}
+  .bcw-ttl b{display:block;font-size:15.5px;overflow-wrap:anywhere;}
+  .bcw-ttl span{font-size:12px;opacity:.9;display:block;margin-top:1px;}
+  .bcw-tg{font-size:11.5px;text-decoration:underline;font-weight:600;white-space:nowrap;}
+  .bcw-x{background:none;border:none;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px;font-family:inherit;}
+  .bcw-head .bcw-x:focus-visible,.bcw-head .bcw-tg:focus-visible{outline:2px solid #fff;outline-offset:1px;}
+  #bcw-list{flex:1;overflow-y:auto;padding:14px;background:var(--bc-bg);display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch;}
   .bcw-row{display:flex;}
   .bcw-row.saya{justify-content:flex-end;}
-  .bcw-b{max-width:82%;padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.4;word-break:break-word;white-space:pre-wrap;box-sizing:border-box;}
-  .bcw-row.bot .bcw-b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;}
-  .bcw-row.saya .bcw-b{background:var(--blue);color:#fff;border-bottom-right-radius:4px;}
+  .bcw-b{max-width:88%;padding:9px 13px;border-radius:12px;font-size:14.5px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;box-sizing:border-box;}
+  .bcw-row.bot .bcw-b{max-width:94%;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.07);}
+  .bcw-row.saya .bcw-b{max-width:86%;background:var(--bc-head);color:var(--bc-on);border-bottom-right-radius:4px;}
   .bcw-row.saya .bcw-b.gagal{background:var(--red);}
   .bcw-b.kirim{opacity:.65;}
-  .bcw-b a{color:inherit;text-decoration:underline;}
-  .bcw-b pre,.bcw-b code{font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(127,127,127,.15);border-radius:4px;padding:0 3px;}
+  .bcw-b a{color:var(--bc-link);text-decoration:underline;}
+  .bcw-row.saya .bcw-b a{color:inherit;}
+  .bcw-b pre,.bcw-b code{font-family:'JetBrains Mono',monospace;font-size:12.5px;background:rgba(127,127,127,.18);border-radius:4px;padding:1px 4px;}
   .bcw-b pre{display:block;padding:6px 8px;overflow-x:auto;margin:4px 0;}
-  .bcw-img{display:block;max-width:100%;max-height:260px;border-radius:10px;margin-bottom:4px;background:rgba(127,127,127,.15);min-height:60px;min-width:120px;object-fit:cover;}
+  .bcw-img{display:block;max-width:100%;max-height:260px;border-radius:8px;margin-bottom:4px;background:rgba(127,127,127,.15);min-height:60px;min-width:120px;object-fit:cover;}
   .bcw-doc{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(127,127,127,.15);margin-bottom:4px;cursor:pointer;font-size:12.5px;}
   .bcw-doc small{display:block;opacity:.7;font-size:11px;}
-  .bcw-tm{display:block;text-align:right;font-size:10px;opacity:.6;margin-top:3px;white-space:normal;}
-  .bcw-btns{display:flex;flex-direction:column;gap:5px;margin-top:7px;white-space:normal;}
-  .bcw-btnrow{display:flex;gap:5px;}
-  .bcw-btn{flex:1;border:1px solid var(--blue);background:transparent;color:var(--blue);font-weight:600;font-size:12.5px;padding:7px 8px;border-radius:9px;cursor:pointer;text-decoration:none;text-align:center;font-family:inherit;}
+  .bcw-tm{display:block;text-align:right;font-size:10.5px;opacity:.65;margin-top:3px;white-space:normal;}
+  .bcw-btns{display:flex;flex-direction:column;gap:6px;margin-top:7px;white-space:normal;}
+  .bcw-btnrow{display:flex;gap:6px;}
+  .bcw-btn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--bc-head);background:var(--card);color:var(--bc-link);font-size:13.5px;padding:7px 12px;min-height:36px;border-radius:8px;cursor:pointer;text-decoration:none;text-align:center;line-height:1.25;overflow-wrap:anywhere;font-family:inherit;box-sizing:border-box;}
+  .bcw-btn:hover{background:var(--bc-bg);}
   .bcw-btn:disabled{opacity:.5;}
+  .bcw-btn:focus-visible{outline:3px solid var(--bc-head);outline-offset:2px;}
   .bcw-info{margin:auto;text-align:center;color:var(--muted);font-size:13px;padding:20px;line-height:1.5;}
-  .bcw-info .bcw-btn{display:inline-block;margin-top:10px;padding:9px 16px;flex:none;}
+  .bcw-info .bcw-btn{display:inline-flex;margin-top:10px;padding:9px 16px;flex:none;}
+  /* kartu sapaan (chat masih kosong) */
+  .bcw-info.bcw-hello{align-self:center;width:100%;max-width:330px;margin:auto 0;padding:20px 18px 16px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px rgba(0,0,0,.07);box-sizing:border-box;color:var(--text);}
+  .bcw-hello-av{position:relative;width:92px;height:92px;margin:0 auto 10px;border-radius:50%;background:var(--bc-bg);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--bc-head);display:flex;align-items:center;justify-content:center;}
+  .bcw-hello-av img{width:60px;height:60px;object-fit:contain;border-radius:14px;}
+  .bcw-hello-wave{position:absolute;right:-10px;top:-6px;font-size:24px;line-height:1;transform-origin:70% 80%;animation:bcwWave 2.6s ease-in-out 1;}
+  @keyframes bcwWave{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}20%{transform:rotate(-10deg)}30%{transform:rotate(16deg)}40%{transform:rotate(-6deg)}50%{transform:rotate(10deg)}}
+  @media (prefers-reduced-motion:reduce){.bcw-hello-wave{animation:none;}}
+  .bcw-hello-t{font-size:19px;font-weight:800;line-height:1.25;color:var(--bc-link);}
+  .bcw-hello-s{margin-top:4px;font-size:15px;line-height:1.45;color:var(--text);}
+  .bcw-hello-h{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);font-size:13px;line-height:1.45;color:var(--muted);}
+  /* tombol pintasan perintah */
+  #bcw-chips{display:flex;gap:6px;padding:8px 10px 2px;overflow-x:auto;background:var(--card);border-top:1px solid var(--line);scrollbar-width:none;}
+  #bcw-chips::-webkit-scrollbar{display:none;}
+  #bcw-chips button{flex:0 0 auto;border:1px solid var(--bc-head);background:var(--bc-bg);color:var(--bc-link);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;min-height:34px;cursor:pointer;white-space:nowrap;}
+  #bcw-chips button:hover{border-color:var(--bc-link);}
+  #bcw-chips button:focus-visible{outline:3px solid var(--bc-head);outline-offset:2px;}
   #bcw-att{display:flex;align-items:center;gap:8px;padding:7px 12px;border-top:1px solid var(--line);background:var(--card);font-size:12.5px;}
   #bcw-att[hidden]{display:none;}
   #bcw-att img{width:38px;height:38px;border-radius:7px;object-fit:cover;}
   #bcw-att .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .bcw-comp{display:flex;align-items:flex-end;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card);position:relative;}
-  .bcw-clip,.bcw-send{flex:none;width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;}
-  .bcw-clip{background:var(--bg);color:var(--text);}
-  .bcw-send{background:var(--blue);color:#fff;}
-  .bcw-send:disabled{opacity:.5;}
-  #bcw-in{flex:1;resize:none;max-height:110px;min-height:40px;box-sizing:border-box;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;line-height:1.3;}
-  #bcw-menu{position:absolute;left:10px;bottom:calc(56px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden;z-index:2;}
+  #bcw-att .bcw-x{color:var(--muted);}
+  .bcw-comp{display:flex;align-items:flex-end;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--card);position:relative;}
+  .bcw-clip,.bcw-send{flex:none;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .bcw-clip svg,.bcw-send svg{width:22px;height:22px;}
+  .bcw-clip{background:var(--bc-bg);color:var(--bc-link);}
+  .bcw-clip:hover{box-shadow:inset 0 0 0 2px var(--bc-head);}
+  .bcw-send{background:var(--bc-head);color:var(--bc-on);}
+  .bcw-send:disabled{opacity:.5;cursor:default;}
+  #bcw-in{flex:1;resize:none;max-height:90px;min-height:44px;box-sizing:border-box;border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:14.5px;font-family:inherit;background:var(--bg);color:var(--text);outline:none;line-height:1.35;}
+  #bcw-in:focus-visible{outline:2px solid var(--bc-head);outline-offset:0;}
+  @media(max-width:900px){ #bcw-in{font-size:16px;} }
+  /* menu lampiran (Kamera / Foto dari galeri / Dokumen) -- isi & fungsi TIDAK berubah dari v3.350.0 */
+  #bcw-menu{position:absolute;left:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);overflow:hidden;z-index:2;}
   #bcw-menu[hidden]{display:none;}
   #bcw-menu button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--text);padding:11px 16px;font-size:13.5px;cursor:pointer;font-family:inherit;}
   #bcw-menu button+button{border-top:1px solid var(--line);}
@@ -2881,7 +2908,7 @@ const STORAGE_KEY = 'fleetops_data_v1';
       angkanya, anggap catatan changelog selalu berpotensi terbaca orang
       yang belum semestinya tahu.
    ============================================================================ */
-const APP_VERSION = '3.351.0';
+const APP_VERSION = '3.352.0';
 
 /* ============================================================================
    [Telegram Mini App] INISIALISASI UTAMA
@@ -24217,6 +24244,8 @@ function wirePinEnterKey(inputId){
    ======================================================================== */
 (function(){
   var BOT = 'toyyiblogistik_bot';
+  // Tombol pintasan di atas kolom ketik (ketuk = kirim perintah). [label, perintah]
+  var CHIPS = [['📋 Menu','/menu'],['🚗 Berangkat','/berangkat'],['🏁 Akhiri trip','/akhiri trip'],['⛽ Isi BBM','/isi'],['💰 Saldo','/saldo'],['📅 Booking','/booking'],['🧾 Kirim nota','/kirim'],['❓ Bantuan','/rekomendasi']];
   var MAKS_BYTE = 20 * 1024 * 1024;
   var root = null, listEl, inEl, sendEl, attEl, menuEl;
   var lastId = 0, lastUbah = 0, ids = new Set(), rows = new Map(), buka = false, siap = false, mengirim = false, timer = null, cepatSampai = 0, terakhirAda = Date.now(), berkas = null, tmpN = 0;
@@ -24255,16 +24284,17 @@ function wirePinEnterKey(inputId){
     root.innerHTML =
       '<div class="bcw-sheet" role="dialog" aria-label="Chat Bot Telegram">' +
         '<div class="bcw-head"><div class="bcw-av"><svg width="22" height="22" viewBox="0 0 240 240" fill="none"><path d="M180 60L45 112c-9 3-9 9-2 11l35 11 13 42c2 5 4 7 8 7 5 0 7-2 9-4l17-17 35 26c6 4 11 2 13-6l24-113c3-10-4-15-13-11z" fill="#fff"/></svg></div>' +
-        '<div class="bcw-ttl"><b>Bot Telegram</b><span>@'+BOT+'</span></div>' +
+        '<div class="bcw-ttl"><b>Bot Telegram</b><span>Chat langsung di sini &middot; dibalas bot</span></div>' +
         '<a class="bcw-tg" href="https://t.me/'+BOT+'" target="_blank" rel="noopener">Buka di Telegram</a>' +
-        '<button class="bcw-x" id="bcw-x" aria-label="Tutup">✕</button></div>' +
+        '<button class="bcw-x" id="bcw-x" aria-label="Tutup">&times;</button></div>' +
         '<div id="bcw-list"></div>' +
+        '<div id="bcw-chips" role="group" aria-label="Pintasan perintah">' + CHIPS.map(function(c){ return '<button type="button" data-kirim="'+c[1]+'">'+c[0]+'</button>'; }).join('') + '</div>' +
         '<div id="bcw-att" hidden></div>' +
         '<div class="bcw-comp"><div id="bcw-menu" hidden>' +
           '<button data-p="kamera">📷 Kamera</button><button data-p="galeri">🖼️ Foto dari galeri</button><button data-p="dok">📄 Dokumen / file</button></div>' +
-          '<button class="bcw-clip" id="bcw-clip" aria-label="Lampirkan">📎</button>' +
-          '<textarea id="bcw-in" rows="1" placeholder="Tulis pesan…" autocomplete="off"></textarea>' +
-          '<button class="bcw-send" id="bcw-send" aria-label="Kirim">➤</button></div>' +
+          '<button class="bcw-clip" id="bcw-clip" aria-label="Lampirkan" title="Lampirkan"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.5l-7.6 7.6a5 5 0 0 1-7.1-7.1l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
+          '<textarea id="bcw-in" rows="1" placeholder="Ketik pesan atau /menu…" autocomplete="off"></textarea>' +
+          '<button class="bcw-send" id="bcw-send" aria-label="Kirim" title="Kirim"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l9-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>' +
         '<input type="file" id="bcw-f-kamera" accept="image/*" capture="environment" hidden>' +
         '<input type="file" id="bcw-f-galeri" accept="image/*" hidden>' +
         '<input type="file" id="bcw-f-dok" hidden>' +
@@ -24274,7 +24304,8 @@ function wirePinEnterKey(inputId){
     attEl = root.querySelector('#bcw-att'); menuEl = root.querySelector('#bcw-menu');
 
     root.querySelector('#bcw-x').addEventListener('click', tutup);
-    root.addEventListener('click', function(e){ if(e.target === root) tutup(); if(!e.target.closest('#bcw-clip,#bcw-menu')) menuEl.hidden = true; });
+    root.addEventListener('click', function(e){ if(!e.target.closest('#bcw-clip,#bcw-menu')) menuEl.hidden = true; });
+    root.querySelector('#bcw-chips').addEventListener('click', function(e){ var b = e.target.closest('button[data-kirim]'); if(b) kirim(b.dataset.kirim); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && buka) tutup(); });
     root.querySelector('#bcw-clip').addEventListener('click', function(){ menuEl.hidden = !menuEl.hidden; });
     menuEl.addEventListener('click', function(e){
@@ -24291,6 +24322,13 @@ function wirePinEnterKey(inputId){
   }
 
   function info(html){ listEl.innerHTML = '<div class="bcw-info">' + html + '</div>'; }
+  // Kartu sapaan saat chat masih kosong (gaya sama dengan Chat Bot Min Ha di app Habit)
+  function salam(){
+    listEl.innerHTML = '<div class="bcw-info bcw-hello"><div class="bcw-hello-av"><img src="icons/icon-192.png" alt="" width="60" height="60"><span class="bcw-hello-wave" aria-hidden="true">👋</span></div>' +
+      '<div class="bcw-hello-t">Halo, saya Bot FleetOps</div>' +
+      '<div class="bcw-hello-s">Assalamualaikum, ada yang bisa Bot FleetOps bantu?</div>' +
+      '<div class="bcw-hello-h">Ketuk pintasan di bawah, atau ketik perintah, mis. &ldquo;berangkat&rdquo; atau &ldquo;saldo&rdquo;.</div></div>';
+  }
   function cadangan(alasan){
     siap = false;
     info(escapeHtml(alasan) + '<br><a class="bcw-btn" href="https://t.me/'+BOT+'" target="_blank" rel="noopener">Buka di Telegram</a>');
@@ -24374,7 +24412,7 @@ function wirePinEnterKey(inputId){
       if(!d || !d.ok){ if(awal) cadangan((d && d.error) || 'Chat belum bisa dimuat.'); return false; }
       if(awal){ listEl.innerHTML = ''; siap = true; }
       (d.pesan || []).forEach(tambah);
-      if(awal && !(d.pesan || []).length) info('Belum ada percakapan.<br>Tulis pesan di bawah untuk memulai, mis. <b>/start</b>.');
+      if(awal && !(d.pesan || []).length) salam();
       if(awal) bawah();
       return true;
     }catch(e){ if(awal) cadangan('Server tidak bisa dihubungi. Periksa koneksi internet.'); return false; }
@@ -24494,6 +24532,16 @@ function wirePinEnterKey(inputId){
    Changelog popup
    ======================================================================== */
 const CHANGELOG = [
+  {
+    v: '3.352.0',
+    date: '10 Des 2026',
+    notes: [
+      '💬 Tampilan Chat Bot Telegram diubah jadi BUBBLE CHAT seperti Chat Bot Min Ha di app Habit: jendela melayang di pojok kanan bawah (di HP naik dari bawah), header berwarna, gelembung pesan bergaya baru, dan aplikasi di belakangnya tetap bisa dipakai.',
+      '👋 Tampilan awal (chat masih kosong) kini berupa kartu sapaan, dengan tombol pintasan perintah di atas kolom ketik (Menu, Berangkat, Akhiri trip, Isi BBM, Saldo, Booking, Kirim nota, Bantuan). Tombol pilihan dari bot tampil tersusun per baris, kolom ketik membulat, dan tombol kirim bulat berikon.',
+      '📎 Menu lampiran TIDAK berubah: Kamera, Foto dari galeri, dan Dokumen / file tetap sama seperti sebelumnya.',
+      '🔧 Hanya index.html + sw.js yang diubah. Worker FleetOps TIDAK perlu diupload ulang.',
+    ]
+  },
   {
     v: '3.351.0',
     date: '10 Des 2026',
